@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>CoD LAN Stats</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-datalabels/2.2.0/chartjs-plugin-datalabels.min.js"></script>
+<style>
+:root{--bg:#0d0f14;--bg2:#141720;--bg3:#1c2030;--border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);--text:#e8eaf0;--muted:#6b7080;--good:#66bb6a;--bad:#ef5350;--peak:#ffa726;--praise:#b39ddb;--neutral:#80cbc4;--r:8px;--rlg:12px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;font-size:14px;line-height:1.5;min-height:100vh}
+header{padding:20px 26px 14px;border-bottom:1px solid var(--border);display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.h-title{font-size:19px;font-weight:600;letter-spacing:-0.3px;color:#fff}
+.h-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.h-badges{display:flex;gap:7px;flex-wrap:wrap}
+.badge{padding:3px 9px;border-radius:20px;font-size:11px;font-weight:500}
+.b-blue{background:rgba(79,195,247,0.1);color:#4fc3f7}.b-pink{background:rgba(240,98,146,0.1);color:#f06292}
+.controls{padding:10px 26px;display:flex;gap:9px;flex-wrap:wrap;align-items:center;border-bottom:1px solid var(--border)}
+.cl{font-size:11px;color:var(--muted);margin-right:1px;white-space:nowrap}
+.pg{display:flex;gap:3px;flex-wrap:wrap}
+.p{padding:4px 11px;border-radius:20px;font-size:12px;cursor:pointer;border:1px solid var(--border2);background:transparent;color:var(--muted);transition:all .15s}
+.p:hover{border-color:rgba(255,255,255,0.22);color:var(--text)}
+.p.on{background:rgba(255,255,255,0.08);color:#fff;border-color:rgba(255,255,255,0.28)}
+.p.py.on{background:rgba(79,195,247,0.12);color:#4fc3f7;border-color:#4fc3f7}
+.p.pd.on{background:rgba(240,98,146,0.12);color:#f06292;border-color:#f06292}
+.sep{width:1px;height:20px;background:var(--border2);flex-shrink:0}
+.main{padding:16px 26px;display:flex;flex-direction:column;gap:18px}
+.slabel{font-size:10px;font-weight:600;letter-spacing:.9px;text-transform:uppercase;color:var(--muted);margin-bottom:9px}
+.mc-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:7px}
+.mc{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:10px 12px}
+.mc-l{font-size:11px;color:var(--muted);margin-bottom:3px}.mc-v{font-size:18px;font-weight:600;color:#fff;line-height:1}.mc-s{font-size:11px;color:var(--muted);margin-top:2px}
+.gm-tabs{display:flex;gap:2px;background:var(--bg3);border-radius:var(--r);padding:3px;width:fit-content;margin-bottom:12px;flex-wrap:wrap}
+.gt{padding:4px 12px;border-radius:6px;font-size:12px;cursor:pointer;color:var(--muted);border:none;background:transparent;transition:all .15s}
+.gt.on{background:var(--bg2);color:#fff}
+.legend{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:9px}
+.li{display:flex;align-items:center;gap:4px;font-size:11px;color:var(--muted)}
+.ld{width:9px;height:9px;border-radius:2px;flex-shrink:0}
+.cc{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rlg);padding:14px 16px}
+.ct{font-size:13px;font-weight:500;color:var(--text);margin-bottom:1px}.cs{font-size:11px;color:var(--muted);margin-bottom:10px}.cw{position:relative}
+.be-note{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:5px;margin-top:6px}
+.be-line{width:16px;height:2px;background:rgba(255,167,38,.5);border-radius:1px}
+/* mini chart grid */
+.mini-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.mini-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rlg);padding:12px 13px}
+.mini-title{font-size:12px;font-weight:600;color:#fff}
+.mini-sub{font-size:10px;color:var(--muted);margin-bottom:8px}
+.mini-wrap{position:relative;height:190px}
+@media(max-width:680px){.mini-grid{grid-template-columns:1fr}}
+/* highlights */
+.hl-section{display:flex;flex-direction:column;gap:10px}
+.hl-block{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rlg);overflow:hidden}
+.hl-hdr{padding:9px 14px;border-bottom:1px solid var(--border);display:flex;align-items:baseline;gap:7px}
+.hl-hdr-name{font-size:13px;font-weight:500;color:#fff}.hl-hdr-sub{font-size:11px;color:var(--muted)}
+.hl-subhead{font-size:10px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);padding:9px 14px 5px}
+.hl-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(178px,1fr))}
+.hl{padding:10px 12px;border-right:1px solid var(--border);border-bottom:1px solid var(--border)}
+.hl-tag{font-size:10px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;margin-bottom:2px}
+.up .hl-tag{color:var(--good)}.dn .hl-tag{color:var(--bad)}.pk .hl-tag{color:var(--peak)}.pr .hl-tag{color:var(--praise)}.nt .hl-tag{color:var(--neutral)}
+.hl-player{font-size:13px;font-weight:600;color:#fff;margin-bottom:1px}
+.hl-desc{font-size:11px;color:var(--muted);line-height:1.4;margin-bottom:3px}
+.hl-val{font-size:12px;font-weight:500}
+.up .hl-val{color:var(--good)}.dn .hl-val{color:var(--bad)}.pk .hl-val{color:var(--peak)}.pr .hl-val{color:var(--praise)}.nt .hl-val{color:var(--neutral)}
+.bp-wrap{padding:10px 14px 14px;border-top:1px solid var(--border)}
+.bp-label{font-size:10px;font-weight:600;letter-spacing:.7px;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.bp-label.worst{color:var(--bad)}
+.bp-table{width:100%;border-collapse:collapse;font-size:12px}
+.bp-table th{padding:5px 9px;text-align:left;font-size:10px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border)}
+.bp-table td{padding:6px 9px;border-bottom:1px solid var(--border);color:var(--text)}
+.bp-table tr:last-child td{border-bottom:none}
+.bp-table td:first-child{color:var(--muted);font-size:11px}
+.bp-name{font-weight:600;color:#fff}.bp-stat{color:var(--muted)}
+.pvp-ctrl-row{display:flex;align-items:center;gap:8px;margin-bottom:9px;flex-wrap:wrap}
+.pvp-bottom{display:grid;grid-template-columns:280px 1fr;gap:14px;margin-top:12px}
+.tbl-section td{background:var(--bg3) !important;font-size:10px !important;font-weight:600 !important;letter-spacing:.5px;text-transform:uppercase;color:var(--muted) !important;padding:5px 9px !important;text-align:left !important}
+/* pvp */
+.pvp-select{background:var(--bg3);border:1px solid var(--border2);color:#fff;padding:7px 12px;border-radius:8px;font-size:13px;font-family:inherit}
+.pvp-vs{font-size:12px;color:var(--muted);font-weight:600}
+.pvp-cards{display:flex;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.pvp-pcard{flex:1;min-width:140px;background:var(--bg3);border-radius:var(--r);padding:10px 12px;display:flex;align-items:center;gap:10px}
+.pvp-avatar{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;color:#0d0f14;flex-shrink:0}
+.pvp-pname{font-weight:600;color:#fff;font-size:13px}
+.pvp-pteam{font-size:10px;color:var(--muted)}
+.pvp-table{width:100%;border-collapse:collapse;font-size:12px}
+.pvp-table th{padding:6px 8px;text-align:center;font-size:10px;font-weight:600;color:var(--muted);border-bottom:1px solid var(--border)}
+.pvp-table th:first-child{text-align:left}
+.pvp-table td{padding:7px 8px;border-bottom:1px solid var(--border);text-align:center;color:var(--muted)}
+.pvp-table td:first-child{text-align:left;color:var(--text);font-size:11px}
+.pvp-table td.win{color:#fff;font-weight:700}
+@media(max-width:680px){header,.controls,.main{padding-left:12px;padding-right:12px}.pvp-bottom{grid-template-columns:1fr}}
+/* top10/worst10 */
+.t10-block{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rlg);overflow:hidden}
+.t10-hdr{padding:10px 16px;border-bottom:1px solid var(--border);display:flex;align-items:baseline;gap:8px}
+.t10-hdr-name{font-size:13px;font-weight:500;color:#fff}.t10-hdr-sub{font-size:11px;color:var(--muted)}
+.t10-inner{padding:12px 16px}
+.t10-row{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.t10-bw-tabs{display:flex;gap:2px;background:var(--bg3);border-radius:6px;padding:3px}
+.t10-bw-tab{padding:4px 13px;border-radius:5px;font-size:11px;font-weight:600;cursor:pointer;color:var(--muted);border:none;background:transparent;transition:all .15s}
+.t10-bw-tab.on.best{background:rgba(102,187,106,0.15);color:var(--good)}
+.t10-bw-tab.on.worst{background:rgba(239,83,80,0.15);color:var(--bad)}
+.t10-tabs{display:flex;gap:2px;background:var(--bg3);border-radius:6px;padding:3px;flex-wrap:wrap}
+.t10-tab{padding:4px 11px;border-radius:5px;font-size:11px;cursor:pointer;color:var(--muted);border:none;background:transparent;transition:all .15s}
+.t10-tab.on{background:var(--bg2);color:#fff}
+.t10-gm-tabs{display:flex;gap:4px;margin-bottom:12px;flex-wrap:wrap}
+.t10-gm-tab{padding:4px 11px;border-radius:20px;font-size:11px;cursor:pointer;border:1px solid var(--border2);background:transparent;color:var(--muted);transition:all .15s}
+.t10-gm-tab.on{background:rgba(255,255,255,0.08);color:#fff;border-color:rgba(255,255,255,0.28)}
+.t10-table{width:100%;border-collapse:collapse;font-size:12px}
+.t10-table th{padding:6px 10px;text-align:left;font-size:10px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border)}
+.t10-table td{padding:6px 10px;border-bottom:1px solid var(--border)}
+.t10-table tr:last-child td{border-bottom:none}
+.t10-table .rank{color:var(--muted);font-size:11px;width:24px}
+.t10-table .pl{font-weight:600;color:#fff}
+.t10-table .map-s{color:var(--muted);font-size:11px}
+.t10-table .hi{color:var(--peak);font-weight:500}
+.t10-table .lo{color:var(--bad);font-weight:500}
+@media(max-width:640px){header,.controls,.main{padding-left:12px;padding-right:12px}}
+</style>
+</head>
+<body>
+<header>
+  <div><div class="h-title">Black Ops 3 · LAN Stats</div><div class="h-sub">Gomshall 09/05 · Raynes Park 13/06 · 4 series · 21 maps</div></div>
+  <div class="h-badges"><span class="badge b-blue">Team Yatze · 10 map wins</span><span class="badge b-pink">Team DZ · 11 map wins</span></div>
+</header>
+<div class="controls">
+  <span class="cl">Metric</span>
+  <div class="pg" id="m-pills">
+    <button class="p on" onclick="setM('kd',this)">KD ratio</button>
+    <button class="p" onclick="setM('kills',this)">Avg kills/map</button>
+    <button class="p" onclick="setM('deaths',this)">Avg deaths/map</button>
+    <button class="p" onclick="setM('score',this)">Avg score/map</button>
+    <button class="p" onclick="setM('hilltime',this)">Hill time ⛰</button>
+  </div>
+  <div class="sep"></div>
+  <span class="cl">View</span>
+  <div class="pg" id="v-pills">
+    <button class="p on" onclick="setV('series',this)">By series</button>
+    <button class="p" onclick="setV('lan',this)">By LAN</button>
+  </div>
+  <div class="sep"></div>
+  <span class="cl">Team</span>
+  <div class="pg" id="t-pills">
+    <button class="p py on" onclick="setT('y',this)">Team Yatze</button>
+    <button class="p pd on" onclick="setT('d',this)">Team DZ</button>
+  </div>
+</div>
+<div class="main">
+  <div><div class="slabel">Quick stats</div>
+    <div class="mc-row">
+      <div class="mc"><div class="mc-l">SnD record</div><div class="mc-v">7–0</div><div class="mc-s">Yatze · DZ 0 wins</div></div>
+      <div class="mc"><div class="mc-l">Hardpoint record</div><div class="mc-v">6–2</div><div class="mc-s">DZ · Yatze 2 wins</div></div>
+      <div class="mc"><div class="mc-l">CTF record</div><div class="mc-v">3–0</div><div class="mc-s">DZ · Yatze 0 wins</div></div>
+      <div class="mc"><div class="mc-l">Uplink record</div><div class="mc-v">2–1</div><div class="mc-s">DZ advantage</div></div>
+      <div class="mc"><div class="mc-l">Series record</div><div class="mc-v">2–2</div><div class="mc-s">One each LAN</div></div>
+      <div class="mc"><div class="mc-l">Total maps</div><div class="mc-v">21</div><div class="mc-s">4 series</div></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="slabel" id="chart-label">KD — Overall — by series</div>
+    <div class="gm-tabs" id="gm-tabs">
+      <button class="gt on" onclick="setGM('overall',this)">Overall</button>
+      <button class="gt" onclick="setGM('HP',this)">Hardpoint</button>
+      <button class="gt" onclick="setGM('SND',this)">SnD</button>
+      <button class="gt" onclick="setGM('CTF',this)">CTF</button>
+      <button class="gt" onclick="setGM('Uplink',this)">Uplink</button>
+    </div>
+    <div class="legend" id="main-legend"></div>
+    <div class="cc" style="margin-bottom:0"><div class="cw" style="height:340px"><canvas id="mainC"></canvas></div></div>
+    <div class="be-note" id="be-note"><span class="be-line"></span>Break-even (1.00) · numbers above bars show rank for that series/LAN</div>
+  </div>
+
+  <div>
+    <div class="slabel">Kills vs deaths — same filters</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div class="cc"><div class="ct">Kills</div><div class="cs">Avg per map</div><div class="cw" style="height:230px"><canvas id="killsC"></canvas></div></div>
+      <div class="cc"><div class="ct">Deaths</div><div class="cs">Avg per map</div><div class="cw" style="height:230px"><canvas id="deathsC"></canvas></div></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="slabel">Highlights — by gamemode</div>
+    <div class="hl-section" id="highlights"></div>
+  </div>
+
+
+  <div>
+    <div class="slabel">Player vs player</div>
+    <div class="cc">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px">
+        <select id="pvp-a" class="pvp-select" onchange="renderPVP()"></select>
+        <span class="pvp-vs">VS</span>
+        <select id="pvp-b" class="pvp-select" onchange="renderPVP()"></select>
+      </div>
+      <div class="pvp-cards" id="pvp-cards"></div>
+      <div class="pvp-ctrl-row">
+        <span class="cl">Metric</span>
+        <div class="pg" id="pvpm-pills">
+          <button class="p on" onclick="setPvPM('kd',this)">KD</button>
+          <button class="p" onclick="setPvPM('kills',this)">Avg kills/map</button>
+          <button class="p" onclick="setPvPM('deaths',this)">Avg deaths/map</button>
+          <button class="p" onclick="setPvPM('score',this)">Avg score/map</button>
+          <button class="p" onclick="setPvPM('hilltime',this)">Hill time ⛰</button>
+        </div>
+      </div>
+      <div class="pvp-ctrl-row">
+        <span class="cl">View</span>
+        <div class="pg" id="pvpv-pills">
+          <button class="p on" onclick="setPvPV('series',this)">By series</button>
+          <button class="p" onclick="setPvPV('lan',this)">By LAN</button>
+          <button class="p" onclick="setPvPV('gamemode',this)">By gamemode</button>
+        </div>
+      </div>
+      <div class="pvp-ctrl-row" id="pvp-gm-row">
+        <span class="cl">Gamemode</span>
+        <div class="pg" id="pvpgm-pills">
+          <button class="p on" onclick="setPvPGM('overall',this)">Overall</button>
+          <button class="p" onclick="setPvPGM('HP',this)">HP</button>
+          <button class="p" onclick="setPvPGM('SND',this)">SnD</button>
+          <button class="p" onclick="setPvPGM('CTF',this)">CTF</button>
+          <button class="p" onclick="setPvPGM('Uplink',this)">Uplink</button>
+        </div>
+      </div>
+      <div id="pvp-note" style="font-size:11px;color:var(--muted);margin-bottom:8px;min-height:16px"></div>
+      <div class="cc" style="margin-bottom:14px;padding:12px 14px">
+        <div id="pvp-main-label" style="font-size:12px;color:var(--muted);margin-bottom:8px"></div>
+        <div style="position:relative;height:260px"><canvas id="pvp-main"></canvas></div>
+        <div class="be-note" id="pvp-be-note" style="display:none"><span class="be-line"></span>Break-even (1.00)</div>
+      </div>
+      <div class="pvp-bottom">
+        <div class="mini-card">
+          <div class="mini-title">KD radar — all gamemodes</div>
+          <div class="mini-sub">Always shows KD regardless of metric above</div>
+          <div style="position:relative;height:220px"><canvas id="pvp-radar"></canvas></div>
+        </div>
+        <div style="overflow-x:auto" id="pvp-table-wrap"></div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="slabel">Top &amp; worst 10 individual map performances</div>
+    <div class="t10-block">
+      <div class="t10-hdr"><span class="t10-hdr-name">Individual map leaderboards</span><span class="t10-hdr-sub">across all 21 maps · every player</span></div>
+      <div class="t10-inner">
+        <div class="t10-row">
+          <div class="t10-bw-tabs" id="t10-bw-tabs">
+            <button class="t10-bw-tab on best" onclick="setT10BW('top',this)">Best 10</button>
+            <button class="t10-bw-tab worst" onclick="setT10BW('worst',this)">Worst 10</button>
+          </div>
+          <div class="t10-tabs" id="t10-metric-tabs">
+            <button class="t10-tab on" onclick="setT10M('kills',this)">Kills</button>
+            <button class="t10-tab" onclick="setT10M('kd',this)">KD</button>
+            <button class="t10-tab" onclick="setT10M('score',this)">Score</button>
+            <button class="t10-tab" onclick="setT10M('hilltime',this)">Hill time ⛰</button>
+          </div>
+        </div>
+        <div class="t10-gm-tabs" id="t10-gm-tabs">
+          <button class="t10-gm-tab on" onclick="setT10GM('HP',this)">Hardpoint</button>
+          <button class="t10-gm-tab" onclick="setT10GM('SND',this)">SnD</button>
+          <button class="t10-gm-tab" onclick="setT10GM('CTF',this)">CTF</button>
+          <button class="t10-gm-tab" onclick="setT10GM('Uplink',this)">Uplink</button>
+        </div>
+        <div id="t10-note" style="font-size:11px;color:var(--muted);margin-bottom:10px"></div>
+        <div id="t10-table-wrap"></div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="slabel">Win / loss performance breakdown</div>
+    <div class="cc">
+      <div style="font-size:11px;color:var(--muted);margin-bottom:10px">KD per player when their team wins vs loses. KD is the most comparable metric — kill counts vary significantly by gamemode mix.</div>
+      <div class="gm-tabs" id="wl-gm-tabs" style="margin-bottom:12px">
+        <button class="gt on" onclick="setWLGM('overall',this)">Overall</button>
+        <button class="gt" onclick="setWLGM('HP',this)">Hardpoint</button>
+        <button class="gt" onclick="setWLGM('SND',this)">SnD</button>
+        <button class="gt" onclick="setWLGM('CTF',this)">CTF</button>
+        <button class="gt" onclick="setWLGM('Uplink',this)">Uplink</button>
+      </div>
+      <div style="display:none"> Kill counts vary by gamemode mix (SnD maps produce far fewer kills than HP), so KD is the most comparable metric.</div>
+      <div id="wl-note" style="font-size:11px;color:var(--muted);margin-bottom:8px;min-height:14px"></div>
+      <div style="position:relative;height:265px;margin-bottom:16px"><canvas id="wlC"></canvas></div>
+      </div>
+      <div style="overflow-x:auto" id="wl-tbl"></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="slabel">Map name leaderboard</div>
+    <div class="t10-block">
+      <div class="t10-hdr"><span class="t10-hdr-name">Performance by map name</span><span class="t10-hdr-sub">aggregated across all gamemodes and series · sorted by total kills</span></div>
+      <div class="t10-inner">
+        <div class="t10-gm-tabs" id="mn-tabs">
+          <button class="t10-gm-tab on" onclick="setMN('Stronghold',this)">Stronghold</button>
+          <button class="t10-gm-tab" onclick="setMN('Fringe',this)">Fringe</button>
+          <button class="t10-gm-tab" onclick="setMN('Evac',this)">Evac</button>
+          <button class="t10-gm-tab" onclick="setMN('Breach',this)">Breach</button>
+          <button class="t10-gm-tab" onclick="setMN('Redwood',this)">Redwood</button>
+          <button class="t10-gm-tab" onclick="setMN('Infection',this)">Infection</button>
+          <button class="t10-gm-tab" onclick="setMN('Hunted',this)">Hunted</button>
+        </div>
+        <div id="mn-wrap"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+<script>
+Chart.register(ChartDataLabels);
+// ════════════════════════════════════════════════════════════════════════════
+// DATA
+// ════════════════════════════════════════════════════════════════════════════
+const SERIES=['G·S1','G·S2','R·S1','R·S2'],LANS=['Gomshall 09/05','Raynes 13/06'];
+const SERIES_CTX=[{t:'G·S1',s:'Yatze won 4–3'},{t:'G·S2',s:'DZ won 4–2'},{t:'R·S1',s:'DZ won 3–1'},{t:'R·S2',s:'Yatze won 3–1'}];
+const LAN_CTX=[{t:'Gomshall 09/05',s:'Series split 1–1'},{t:'Raynes 13/06',s:'Series split 1–1'}];
+const YP=['Yatze','Rod','Crazy','Aidan','Beige','Laa'],DP=['Larry','Dub','Reay','DZ','Conor','Chris'];
+const PC={Yatze:'#4fc3f7',Rod:'#81d4fa',Crazy:'#b3e5fc',Aidan:'#e1f5fe',Beige:'#ce93d8',Laa:'#ab47bc',Larry:'#f48fb1',Dub:'#f06292',Reay:'#ff8a65',DZ:'#ffa726',Conor:'#ffee58',Chris:'#a5d6a7'};
+
+const D={
+  kd:{
+    overall:{Yatze:[1.76,1.55,1.48,1.96],Rod:[1.59,1.03,1.07,1.11],Crazy:[1.37,1.20,1.10,1.42],Aidan:[1.17,1.02,null,null],Beige:[0.81,0.77,0.68,0.93],Laa:[0.63,0.63,0.33,0.45],Larry:[0.95,0.92,1.12,0.93],Dub:[0.77,0.92,null,null],Reay:[0.92,1.07,1.10,0.90],DZ:[1.10,1.08,1.21,0.81],Conor:[0.74,0.87,1.01,0.87],Chris:[0.58,0.80,0.90,0.87]},
+    HP:{Yatze:[1.59,1.56,1.36,2.37],Rod:[1.84,1.00,1.24,1.19],Crazy:[1.22,1.19,0.82,1.37],Aidan:[0.98,1.24,null,null],Beige:[0.88,0.90,0.64,1.15],Laa:[0.67,0.47,0.30,0.43],Larry:[1.15,0.91,1.28,0.72],Dub:[0.70,0.98,null,null],Reay:[0.92,1.00,1.29,0.80],DZ:[1.27,0.91,1.25,0.89],Conor:[0.84,0.93,0.96,0.85],Chris:[0.49,0.78,0.92,0.80]},
+    SND:{Yatze:[3.23,3.50,6.50,1.43],Rod:[1.65,1.11,0.60,1.33],Crazy:[1.05,3.00,2.67,3.75],Aidan:[0.93,1.00,null,null],Beige:[0.89,0.50,0.83,0.38],Laa:[0.75,0.82,0.43,0.27],Larry:[0.88,0.69,0.17,0.89],Dub:[0.58,0.54,null,null],Reay:[0.96,1.00,0.62,0.88],DZ:[0.52,0.77,0.50,0.78],Conor:[0.47,0.50,1.17,0.50],Chris:[1.05,0.60,1.17,1.50]},
+    CTF:{Yatze:[1.47,0.70,null,1.21],Rod:[1.19,1.27,null,0.79],Crazy:[2.38,0.74,null,1.10],Aidan:[1.06,0.74,null,null],Beige:[0.58,0.62,null,0.57],Laa:[0.39,0.80,null,0.61],Larry:[0.80,1.55,null,2.07],Dub:[1.13,0.88,null,null],Reay:[1.06,1.36,null,1.30],DZ:[1.53,2.67,null,0.50],Conor:[0.67,0.81,null,1.12],Chris:[0.52,0.79,null,0.90]},
+    Uplink:{Yatze:[1.53,1.82,1.32,null],Rod:[1.36,0.92,0.80,null],Crazy:[1.25,1.05,1.88,null],Aidan:[2.46,0.72,null,null],Beige:[0.78,0.72,0.76,null],Laa:[0.69,0.88,0.39,null],Larry:[0.65,0.76,1.00,null],Dub:[0.82,1.05,null,null],Reay:[0.78,1.10,0.88,null],DZ:[1.07,1.00,1.42,null],Conor:[0.74,0.95,1.12,null],Chris:[0.54,1.00,0.78,null]}
+  },
+  kills:{
+    overall:{Yatze:[26.86,24.50,30.25,33.75],Rod:[21.57,18.17,22.50,23.00],Crazy:[21.29,21.17,22.00,28.00],Aidan:[18.00,16.17,null,null],Beige:[13.71,12.50,14.00,18.75],Laa:[11.14,10.33,6.75,10.25],Larry:[19.29,16.83,23.00,23.00],Dub:[14.57,16.17,null,null],Reay:[17.71,18.50,22.50,23.50],DZ:[15.14,16.67,18.75,16.00],Conor:[13.71,15.33,17.50,18.75],Chris:[12.71,15.67,20.00,19.50]},
+    HP:{Yatze:[46,40.5,39.5,51],Rod:[39.5,29,33.5,34.5],Crazy:[35.5,35,25,37],Aidan:[30.5,30.5,null,null],Beige:[26,23,19,30],Laa:[21.5,13.5,8.5,13.5],Larry:[38,29.5,34.5,27.5],Dub:[24,27,null,null],Reay:[32.5,28.5,31.5,30.5],DZ:[28,26.5,27.5,25],Conor:[29.5,27.5,22,26.5],Chris:[19.5,24.5,27.5,25.5]},
+    SND:{Yatze:[14,10.5,13,10],Rod:[9.33,5,3,8],Crazy:[6.67,10.5,8,15],Aidan:[4.67,4.5,null,null],Beige:[5.33,3,5,3],Laa:[5,4.5,3,3],Larry:[7.33,4.5,1,8],Dub:[4.67,3.5,null,null],Reay:[7.33,6.5,5,7],DZ:[4,5,3,7],Conor:[3,3,7,4],Chris:[7.33,4.5,7,9]},
+    CTF:{Yatze:[28,14,null,23],Rod:[25,19,null,15],Crazy:[38,14,null,23],Aidan:[19,14,null,null],Beige:[14,10,null,12],Laa:[9,12,null,11],Larry:[20,17,null,29],Dub:[26,14,null,null],Reay:[19,19,null,26],DZ:[23,24,null,7],Conor:[14,13,null,18],Chris:[14,15,null,18]},
+    Uplink:{Yatze:[26,31,29,null],Rod:[19,22,20,null],Crazy:[20,22,30,null],Aidan:[32,13,null,null],Beige:[14,13,13,null],Laa:[11,14,7,null],Larry:[17,16,22,null],Dub:[14,22,null,null],Reay:[18,22,22,null],DZ:[15,13,17,null],Conor:[14,18,19,null],Chris:[14,21,18,null]}
+  },
+  deaths:{
+    overall:{Yatze:[15.29,15.83,20.50,17.25],Rod:[13.57,17.67,21.00,20.75],Crazy:[15.57,17.67,20.00,19.75],Aidan:[15.43,15.83,null,null],Beige:[17.00,16.17,20.50,20.25],Laa:[17.57,16.50,20.25,23.00],Larry:[20.29,18.33,20.50,24.75],Dub:[19.00,17.50,null,null],Reay:[19.29,17.33,20.50,26.00],DZ:[13.71,15.50,15.50,19.75],Conor:[18.43,17.67,17.25,21.50],Chris:[21.86,19.67,22.25,22.50]},
+    HP:{Yatze:[29,26,29,21.5],Rod:[21.5,29,27,29],Crazy:[29,29.5,30.5,27],Aidan:[31,24.5,null,null],Beige:[29.5,25.5,29.5,26],Laa:[32,28.5,28,31.5],Larry:[33,32.5,27,38],Dub:[34.5,27.5,null,null],Reay:[35.5,28.5,24.5,38],DZ:[22,29,22,28],Conor:[35,29.5,23,31],Chris:[39.5,31.5,30,32]},
+    SND:{Yatze:[4.33,3,2,7],Rod:[5.67,4.5,5,6],Crazy:[6.33,3.5,3,4],Aidan:[5,4.5,null,null],Beige:[6,6,6,8],Laa:[6.67,5.5,7,11],Larry:[8.33,6.5,6,9],Dub:[8,6.5,null,null],Reay:[7.67,6.5,8,8],DZ:[7.67,6.5,6,9],Conor:[6.33,6,6,8],Chris:[7,7.5,6,6]},
+    CTF:{Yatze:[19,20,null,19],Rod:[21,15,null,19],Crazy:[16,19,null,21],Aidan:[18,19,null,null],Beige:[24,16,null,21],Laa:[23,15,null,18],Larry:[25,11,null,14],Dub:[23,16,null,null],Reay:[18,14,null,20],DZ:[15,9,null,14],Conor:[21,16,null,16],Chris:[27,19,null,20]},
+    Uplink:{Yatze:[17,17,22,null],Rod:[14,24,25,null],Crazy:[16,21,16,null],Aidan:[13,18,null,null],Beige:[18,18,17,null],Laa:[16,16,18,null],Larry:[26,21,22,null],Dub:[17,21,null,null],Reay:[23,20,25,null],DZ:[14,13,12,null],Conor:[19,19,17,null],Chris:[26,21,23,null]}
+  },
+  score:{
+    overall:{Yatze:[3428,3151,3994,4040],Rod:[2662,2349,3038,2875],Crazy:[2718,2854,2956,3769],Aidan:[2368,2249,null,null],Beige:[1675,1651,2056,2606],Laa:[1532,1374,1138,1688],Larry:[2675,2427,3244,3156],Dub:[1992,2133,null,null],Reay:[2278,2429,2981,3212],DZ:[2017,2122,2431,2406],Conor:[1882,2021,2269,2769],Chris:[1773,2127,2838,2838]},
+    HP:{Yatze:[6162,5415,5425,6088],Rod:[5212,3835,4588,4188],Crazy:[5038,5138,3738,5088],Aidan:[4075,4260,null,null],Beige:[3275,3240,2938,4062],Laa:[3100,2072,1525,2388],Larry:[5725,4088,5112,3975],Dub:[3948,4088,null,null],Reay:[4010,3900,4412,4388],DZ:[3862,3630,3775,3800],Conor:[4125,3738,3025,3900],Chris:[3038,3655,4000,3712]},
+    SND:{Yatze:[1450,1062,1650,1100],Rod:[950,662,425,800],Crazy:[750,1325,875,1750],Aidan:[925,875,null,null],Beige:[583,350,625,400],Laa:[617,488,475,625],Larry:[917,550,175,950],Dub:[492,350,null,null],Reay:[925,675,650,850],DZ:[525,700,350,725],Conor:[383,350,800,450],Chris:[933,550,950,1300]},
+    CTF:{Yatze:[3745,2075,null,2885],Rod:[3225,2350,null,2325],Crazy:[4375,1825,null,3150],Aidan:[2500,1650,null,null],Beige:[1775,1350,null,1900],Laa:[1425,1575,null,1350],Larry:[2750,2975,null,3725],Dub:[3075,1600,null,null],Reay:[3025,2800,null,3225],DZ:[3145,2600,null,1300],Conor:[1850,1575,null,2825],Chris:[2075,1650,null,2625]},
+    Uplink:{Yatze:[3575,3875,3475,null],Rod:[2135,2750,2550,null],Crazy:[2325,2375,3475,null],Aidan:[3150,1575,null,null],Beige:[1650,1375,1725,null],Laa:[1250,1550,1025,null],Larry:[1775,2310,2575,null],Dub:[1500,2325,null,null],Reay:[2125,2625,2450,null],DZ:[1675,1475,1825,null],Conor:[1925,2375,2225,null],Chris:[1460,2700,2400,null]}
+  }
+};
+const DL={
+  kd:{overall:{Yatze:[1.66,1.70],Rod:[1.29,1.09],Crazy:[1.28,1.26],Aidan:[1.10,null],Beige:[0.79,0.80],Laa:[0.63,0.39],Larry:[0.94,1.02],Dub:[0.84,null],Reay:[0.98,0.99],DZ:[1.09,0.99],Conor:[0.80,0.94],Chris:[0.68,0.88]},HP:{Yatze:[1.57,1.79],Rod:[1.36,1.21],Crazy:[1.21,1.08],Aidan:[1.10,null],Beige:[0.89,0.88],Laa:[0.58,0.37],Larry:[1.03,0.95],Dub:[0.82,null],Reay:[0.95,0.99],DZ:[1.07,1.05],Conor:[0.88,0.90],Chris:[0.62,0.85]},SND:{Yatze:[3.32,2.56],Rod:[1.46,1.00],Crazy:[1.58,3.29],Aidan:[0.96,null],Beige:[0.73,0.57],Laa:[0.77,0.33],Larry:[0.82,0.60],Dub:[0.57,null],Reay:[0.97,0.75],DZ:[0.61,0.67],Conor:[0.48,0.79],Chris:[0.86,1.33]},CTF:{Yatze:[1.08,1.21],Rod:[1.22,0.79],Crazy:[1.49,1.10],Aidan:[0.89,null],Beige:[0.60,0.57],Laa:[0.55,0.61],Larry:[1.03,2.07],Dub:[1.03,null],Reay:[1.19,1.30],DZ:[1.96,0.50],Conor:[0.73,1.13],Chris:[0.63,0.90]},Uplink:{Yatze:[1.68,1.32],Rod:[1.08,0.80],Crazy:[1.14,1.88],Aidan:[1.45,null],Beige:[0.75,0.76],Laa:[0.78,0.39],Larry:[0.70,1.00],Dub:[0.95,null],Reay:[0.93,0.88],DZ:[1.04,1.42],Conor:[0.84,1.12],Chris:[0.74,0.78]}},
+  kills:{overall:{Yatze:[25.8,32.0],Rod:[20.0,22.8],Crazy:[21.2,25.0],Aidan:[17.2,null],Beige:[13.2,16.4],Laa:[10.8,8.5],Larry:[18.2,23.0],Dub:[15.3,null],Reay:[18.1,23.0],DZ:[15.8,17.4],Conor:[14.5,18.1],Chris:[14.1,19.8]},HP:{Yatze:[43.2,45.2],Rod:[34.2,34.0],Crazy:[35.2,31.0],Aidan:[30.5,null],Beige:[24.5,24.5],Laa:[17.5,11.0],Larry:[33.8,31.0],Dub:[25.5,null],Reay:[30.5,31.0],DZ:[27.2,26.2],Conor:[28.5,24.2],Chris:[22.0,26.5]},SND:{Yatze:[12.6,11.5],Rod:[7.6,5.5],Crazy:[8.2,11.5],Aidan:[4.6,null],Beige:[4.4,4.0],Laa:[4.8,3.0],Larry:[6.2,4.5],Dub:[4.2,null],Reay:[7.0,6.0],DZ:[4.4,5.0],Conor:[3.0,5.5],Chris:[6.2,8.0]},CTF:{Yatze:[21.0,23.0],Rod:[22.0,15.0],Crazy:[26.0,23.0],Aidan:[16.5,null],Beige:[12.0,12.0],Laa:[10.5,11.0],Larry:[18.5,29.0],Dub:[20.0,null],Reay:[19.0,26.0],DZ:[23.5,7.0],Conor:[13.5,18.0],Chris:[14.5,18.0]},Uplink:{Yatze:[28.5,29.0],Rod:[20.5,20.0],Crazy:[21.0,30.0],Aidan:[22.5,null],Beige:[13.5,13.0],Laa:[12.5,7.0],Larry:[16.5,22.0],Dub:[18.0,null],Reay:[20.0,22.0],DZ:[14.0,17.0],Conor:[16.0,19.0],Chris:[17.5,18.0]}},
+  deaths:{overall:{Yatze:[15.5,18.9],Rod:[15.5,20.9],Crazy:[16.5,19.9],Aidan:[15.6,null],Beige:[16.6,20.4],Laa:[17.1,21.6],Larry:[19.4,22.6],Dub:[18.3,null],Reay:[18.4,23.2],DZ:[14.5,17.6],Conor:[18.1,19.4],Chris:[20.8,22.4]},HP:{Yatze:[27.5,25.2],Rod:[25.2,28.0],Crazy:[29.2,28.8],Aidan:[27.8,null],Beige:[27.5,27.8],Laa:[30.2,29.8],Larry:[32.8,32.5],Dub:[31.0,null],Reay:[32.0,31.2],DZ:[25.5,25.0],Conor:[32.2,27.0],Chris:[35.5,31.0]},SND:{Yatze:[3.8,4.5],Rod:[5.2,5.5],Crazy:[5.2,3.5],Aidan:[4.8,null],Beige:[6.0,7.0],Laa:[6.2,9.0],Larry:[7.6,7.5],Dub:[7.4,null],Reay:[7.2,8.0],DZ:[7.2,7.5],Conor:[6.2,7.0],Chris:[7.2,6.0]},CTF:{Yatze:[19.5,19.0],Rod:[18.0,19.0],Crazy:[17.5,21.0],Aidan:[18.5,null],Beige:[20.0,21.0],Laa:[19.0,18.0],Larry:[18.0,14.0],Dub:[19.5,null],Reay:[16.0,20.0],DZ:[12.0,14.0],Conor:[18.5,16.0],Chris:[23.0,20.0]},Uplink:{Yatze:[17.0,22.0],Rod:[19.0,25.0],Crazy:[18.5,16.0],Aidan:[15.5,null],Beige:[18.0,17.0],Laa:[16.0,18.0],Larry:[23.5,22.0],Dub:[19.0,null],Reay:[21.5,25.0],DZ:[13.5,12.0],Conor:[19.0,17.0],Chris:[23.5,23.0]}},
+  score:{overall:{Yatze:[3300,4017],Rod:[2518,2956],Crazy:[2781,3362],Aidan:[2313,null],Beige:[1664,2331],Laa:[1459,1412],Larry:[2560,3200],Dub:[2057,null],Reay:[2348,3097],DZ:[2066,2419],Conor:[1946,2519],Chris:[1936,2838]},HP:{Yatze:[5789,5756],Rod:[4524,4388],Crazy:[5088,4412],Aidan:[4168,null],Beige:[3258,3500],Laa:[2586,1956],Larry:[4906,4544],Dub:[4018,null],Reay:[3955,4400],DZ:[3746,3788],Conor:[3931,3462],Chris:[3346,3856]},SND:{Yatze:[1295,1375],Rod:[835,612],Crazy:[980,1312],Aidan:[905,null],Beige:[490,512],Laa:[565,550],Larry:[770,562],Dub:[435,null],Reay:[825,750],DZ:[595,538],Conor:[370,625],Chris:[780,1125]},CTF:{Yatze:[2910,2885],Rod:[2788,2325],Crazy:[3100,3150],Aidan:[2075,null],Beige:[1562,1900],Laa:[1500,1350],Larry:[2862,3725],Dub:[2338,null],Reay:[2912,3225],DZ:[2872,1300],Conor:[1712,2825],Chris:[1862,2625]},Uplink:{Yatze:[3725,3475],Rod:[2442,2550],Crazy:[2350,3475],Aidan:[2362,null],Beige:[1512,1725],Laa:[1400,1025],Larry:[2042,2575],Dub:[1912,null],Reay:[2375,2450],DZ:[1575,1825],Conor:[2150,2225],Chris:[2080,2400]}}
+};
+// Hill time (seconds), HP only
+const HT_SERIES={Yatze:[78,54,72,83],Rod:[30,14,33,48],Crazy:[90,92,32,80],Aidan:[44,44,null,null],Beige:[42,48,110,140],Laa:[64,46,92,112],Larry:[70,66,64,62],Dub:[138,136,null,null],Reay:[42,50,82,41],DZ:[120,110,136,116],Conor:[63,34,45,69],Chris:[64,78,62,63]};
+const HT_LAN={Yatze:[66,78],Rod:[22,40],Crazy:[91,56],Aidan:[44,null],Beige:[45,124],Laa:[55,102],Larry:[68,63],Dub:[137,null],Reay:[46,62],DZ:[114,126],Conor:[48,57],Chris:[71,63]};
+
+function fmtTime(s){ if(s==null) return '—'; const m=Math.floor(s/60),sec=Math.round(s%60); return m+':'+String(sec).padStart(2,'0'); }
+
+// ════════════════════════════════════════════════════════════════════════════
+// MAIN CHART STATE & RENDERING (single grouped bar chart)
+// ════════════════════════════════════════════════════════════════════════════
+let metric='kd',view='series',showY=true,showD=true,gm='overall';
+let mainChart=null,killsChart=null,deathsChart=null;
+const GC='rgba(255,255,255,0.05)',TC='#7a7f90';
+
+function getVal(p,idx,mt,g){
+  const m=mt||metric;
+  if(m==='hilltime'){return view==='series'?(HT_SERIES[p]?.[idx]??null):(HT_LAN[p]?.[idx]??null);}
+  const gg=g||gm;
+  if(view==='series') return D[m]?.[gg]?.[p]?.[idx]??null;
+  return DL[m]?.[gg]?.[p]?.[idx]??null;
+}
+
+function activePlayers(){
+  const ap=[]; if(showY)ap.push(...YP); if(showD)ap.push(...DP); return ap;
+}
+
+function mkDatasets(m){
+  const n=view==='series'?4:2;
+  const players=activePlayers();
+  const yp=players.filter(p=>YP.includes(p)), dp=players.filter(p=>DP.includes(p));
+  const sets=[];
+  function makeDs(p){
+    return{label:p,data:Array.from({length:n},(_,i)=>getVal(p,i,m,gm)??null),backgroundColor:PC[p]||'#888',borderRadius:3,borderWidth:0,spanGaps:false};
+  }
+  yp.forEach(p=>sets.push(makeDs(p)));
+  if(showY&&showD&&yp.length&&dp.length){
+    sets.push({label:'',data:new Array(n).fill(null),backgroundColor:'transparent',borderWidth:0,datalabels:{display:false}});
+  }
+  dp.forEach(p=>sets.push(makeDs(p)));
+  return sets;
+}
+
+function mkChart(canvasId,m,old,showRanks=true){
+  const ctx=document.getElementById(canvasId);
+  if(old) old.destroy();
+  const labels=view==='series'?SERIES:LANS;
+  const datasets=mkDatasets(m);
+  const allVals=datasets.flatMap(ds=>ds.data).filter(v=>v!=null);
+  if(!allVals.length) return new Chart(ctx,{type:'bar',data:{labels,datasets:[]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},datalabels:{display:false}}}});
+  const showBE=m==='kd';
+  const yMin=Math.max(0,+(Math.min(...allVals)*0.88).toFixed(1));
+  const yMax=+(Math.max(...allVals)*1.14).toFixed(1);
+  const fmtTick=v=>m==='hilltime'?fmtTime(v):m==='kd'?v.toFixed(2):m==='score'?Math.round(v):v.toFixed(1);
+  const fmtTip=v=>m==='hilltime'?fmtTime(v):m==='kd'?v.toFixed(2):m==='score'?Math.round(v).toLocaleString():v.toFixed(1);
+  return new Chart(ctx,{
+    type:'bar',
+    data:{labels,datasets},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      animation:false,
+      plugins:{
+        legend:{display:true,position:'top',labels:{color:'#cfd3e0',font:{size:10},boxWidth:9,padding:5,filter:i=>i.text!==''}},
+        tooltip:{callbacks:{label:c=>{const v=c.parsed.y;if(v==null)return'';return`${c.dataset.label}: ${fmtTip(v)}`; }}},
+        datalabels:showRanks?{
+          anchor:'end',align:'end',offset:1,color:'rgba(255,255,255,0.7)',font:{size:7,weight:700},
+          formatter:(value,context)=>{
+            if(value==null||!context.dataset.label) return '';
+            const chart=context.chart, idx=context.dataIndex;
+            const vals=chart.data.datasets.map((ds,di)=>({v:ds.data[idx],di})).filter(x=>x.v!=null).sort((a,b)=>b.v-a.v);
+            const rank=vals.findIndex(x=>x.di===context.datasetIndex)+1;
+            return rank?'#'+rank:'';
+          }
+        }:{display:false}
+      },
+      layout:{padding:{top:16}},
+      scales:{
+        x:{grid:{color:GC},ticks:{color:TC,font:{size:11},autoSkip:false}},
+        y:{min:yMin,max:yMax,grid:{color:GC},ticks:{color:TC,font:{size:11},callback:v=>fmtTick(v)}}
+      }
+    },
+    plugins:[
+      {id:'be',afterDraw(chart){
+        if(!showBE)return;
+        const{ctx:c,chartArea:ca,scales:s}=chart;
+        if(!s.y)return;
+        const y=s.y.getPixelForValue(1.0);
+        if(y<ca.top||y>ca.bottom)return;
+        c.save();c.strokeStyle='rgba(255,167,38,0.5)';c.lineWidth=1.2;c.setLineDash([4,4]);
+        c.beginPath();c.moveTo(ca.left,y);c.lineTo(ca.right,y);c.stroke();c.restore();
+      }},
+      {id:'compact',afterUpdate(chart){
+        const ds=chart.data.datasets;
+        const nCats=chart.data.labels.length;
+        const N=ds.length;
+        // Get slot width by comparing di=0 and di=1 bar centres in category 0
+        const m0=chart.getDatasetMeta(0),m1=chart.getDatasetMeta(1);
+        const b0=m0&&m0.data[0],b1=m1&&m1.data[0];
+        if(!b0||!b1)return;
+        const slotW=Math.abs(b1.x-b0.x);
+        const origBarW=b0.width;
+        if(!slotW||!origBarW)return;
+        for(let ci=0;ci<nCats;ci++){
+          const yPres=[],dzPres=[],absent=[];
+          ds.forEach((d,di)=>{
+            const inY=YP.includes(d.label),inD=DP.includes(d.label);
+            if(inY||inD){(d.data[ci]!=null?(inY?yPres:dzPres):absent).push(di);}
+            else{absent.push(di);}
+          });
+          const hasGap=yPres.length>0&&dzPres.length>0;
+          const K=yPres.length+dzPres.length+(hasGap?1:0);
+          if(!K)continue;
+          const anchor=m0.data[ci];
+          if(!anchor)continue;
+          const groupLeft=anchor.x-slotW/2;
+          const newSlotW=N*slotW/K;
+          const newBarW=origBarW*N/K;
+          let slot=0;
+          yPres.forEach(di=>{const b=chart.getDatasetMeta(di).data[ci];if(b){b.x=groupLeft+(slot+0.5)*newSlotW;b.width=newBarW;slot++;}});
+          if(hasGap)slot++;
+          dzPres.forEach(di=>{const b=chart.getDatasetMeta(di).data[ci];if(b){b.x=groupLeft+(slot+0.5)*newSlotW;b.width=newBarW;slot++;}});
+          absent.forEach(di=>{const b=chart.getDatasetMeta(di).data[ci];if(b){b.width=0;b.x=-9999;}});
+        }
+      }}
+    ]
+  });
+}
+
+function update(){
+  document.getElementById('be-note').style.display=metric==='kd'?'flex':'none';
+  document.getElementById('gm-tabs').style.display=metric==='hilltime'?'none':'flex';
+  if(metric==='hilltime') gm='HP';
+  mainChart=mkChart('mainC',metric,mainChart,true);
+  killsChart=mkChart('killsC','kills',killsChart,false);
+  deathsChart=mkChart('deathsC','deaths',deathsChart,false);
+  const gmN={overall:'Overall',HP:'Hardpoint',SND:'Search & Destroy',CTF:'CTF',Uplink:'Uplink'};
+  const mN={kd:'KD',kills:'Avg kills/map',deaths:'Avg deaths/map',score:'Avg score/map',hilltime:'Hill time'};
+  document.getElementById('chart-label').textContent=`${mN[metric]} — ${metric==='hilltime'?'Hardpoint':gmN[gm]} — ${view==='series'?'by series':'by LAN'}`;
+  const lp=[]; if(showY)lp.push(...YP); if(showD)lp.push(...DP);
+  renderHighlights(lp);
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// HIGHLIGHTS (restructured: standouts / trends / best+worst per series)
+// ════════════════════════════════════════════════════════════════════════════
+function card(type,player,desc,val){
+  const tags={up:'▲ Improved',dn:'▼ Notable dip',pk:'★ Standout',pr:'✦ Consistent',nt:'→ Context'};
+  return`<div class="hl ${type}"><div class="hl-tag">${tags[type]}</div><div class="hl-player">${player}</div><div class="hl-desc">${desc}</div><div class="hl-val">${val}</div></div>`;
+}
+function bpTable(rows,label,isWorst){
+  return `<div class="bp-wrap"><div class="bp-label ${isWorst?'worst':''}">${label}</div><table class="bp-table"><thead><tr><th>Series</th><th>Player</th><th>K / D</th><th>KD</th><th>Avg score</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r[0]}</td><td class="bp-name">${r[1]}</td><td class="bp-stat">${r[2]}</td><td class="bp-stat">${r[3]}</td><td class="bp-stat">${r[4]}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function block(name,emoji,standoutCards,trendCards,bestRows,worstRows,ps){
+  const standouts=standoutCards.filter(([p])=>!p||ps.includes(p)).map(([,t,pl,d,v])=>card(t,pl,d,v));
+  const trends=trendCards.filter(([p])=>!p||ps.includes(p)).map(([,t,pl,d,v])=>card(t,pl,d,v));
+  if(!standouts.length&&!trends.length&&!bestRows)return'';
+  let html=`<div class="hl-block"><div class="hl-hdr"><span class="hl-hdr-name">${emoji} ${name}</span><span class="hl-hdr-sub">standouts, trends &amp; series leaders</span></div>`;
+  if(standouts.length) html+=`<div class="hl-subhead">Standout performances</div><div class="hl-grid">${standouts.join('')}</div>`;
+  if(trends.length) html+=`<div class="hl-subhead">Trends across series</div><div class="hl-grid">${trends.join('')}</div>`;
+  if(bestRows) html+=bpTable(bestRows,'Best performer per series',false);
+  if(worstRows) html+=bpTable(worstRows,'Worst performer per series',true);
+  html+='</div>';
+  return html;
+}
+function renderHighlights(ps){
+  const out=[];
+
+  out.push(block('Overall','🎯',
+  [ // standouts
+    ['Yatze','pk','Yatze','Best individual series KD across all four — Raynes S2','1.96 · 135K / 69D · Avg score 4040'],
+    ['Yatze','pk','Yatze','Topped the overall KD leaderboard in all four series','G·S1 · G·S2 · R·S1 · R·S2'],
+  ],
+  [ // trends
+    ['Yatze','pr','Yatze','KD above 1.48 in every series — never dropped below across all four','1.76 · 1.55 · 1.48 · 1.96'],
+    ['Crazy','pr','Crazy','Positive KD in every series — consistent presence throughout','1.37 · 1.20 · 1.10 · 1.42'],
+    ['Larry','up','Larry','Avg score/map risen across both LANs — increasingly impactful','2675 → 2427 → 3244 → 3156'],
+    ['Reay','up','Reay','Avg kills/map climbed from G·S1 to Raynes — best output at R·S1 and R·S2','17.7 → 18.5 → 22.5 → 23.5'],
+    ['DZ','pr','DZ','Lowest death count of any DZ player in every series played','Avg 15.1 deaths/map across all series'],
+    ['Chris','up','Chris','Steady KD improvement across both LANs','0.58 → 0.80 → 0.90 → 0.87'],
+    ['Rod','nt','Rod','Dipped in G·S2 then gradually recovered across Raynes','1.59 → 1.03 → 1.07 → 1.11'],
+    ['Laa','dn','Laa','KD at its lowest across the Raynes series','0.63 · 0.63 · 0.33 · 0.45'],
+  ],null,null,ps));
+
+  out.push(block('Hardpoint','📍',
+  [
+    ['Yatze','pk','Yatze','60K/38D on HP Stronghold G·S1 — most kills in any HP map across both LANs','Score 8000 · Hill time 01:37'],
+    ['Yatze','pk','Yatze','55K/22D on HP Stronghold R·S2 — best KD on any HP map (min 30 kills)','KD 2.50 · Score 6600'],
+    ['Rod','pk','Rod','53K/24D on HP Stronghold G·S1 — third highest kills in any HP map across the dataset','KD 2.21 · Score 7000'],
+    ['Larry','pk','Larry','45K/37D on HP Stronghold G·S1 — third highest score in any HP map','Score 6775 · Hill time 01:35'],
+    ['Reay','pk','Reay','43K/22D on HP Evac Raynes S1 — best KD of any DZ player in any HP map','KD 1.95 · Score 5725'],
+    ['DZ','pk','DZ','02:49 hill time on HP Evac Raynes S1 — longest single-map hill time in the dataset','25K/23D · Score 3850'],
+  ],
+  [
+    ['Yatze','pr','Yatze','Highest HP KD of any player in three of four series','G·S2 · R·S1 · R·S2'],
+    ['Rod','nt','Rod','HP KD dipped in G·S2 before finding a level across Raynes','1.84 → 1.00 → 1.24 → 1.19'],
+    ['Larry','nt','Larry','HP KD fluctuates but peaked when it mattered in Raynes S1','1.15 · 0.91 · 1.28 · 0.72'],
+    ['Beige','up','Beige','Avg HP hill time more than doubled LAN1 → LAN2 — highest at Raynes S1 (02:27) and S2 (02:33)','00:45 → 02:04'],
+    ['Chris','up','Chris','HP KD has climbed across all four series — biggest HP improvement for Team DZ','0.49 → 0.78 → 0.92 → 0.80'],
+    ['Laa','dn','Laa','HP KD dropped to 0.30 in Raynes S1 — lowest single-series HP KD in the data','8.5 avg kills vs 28 avg deaths per map'],
+  ],
+  [['G·S1','Rod','79K / 43D','1.84','5212'],['G·S2','Yatze','81K / 52D','1.56','5415'],['R·S1','Yatze','79K / 58D','1.36','5425'],['R·S2','Yatze','102K / 43D','2.37','6088']],
+  [['G·S1','Chris','39K / 79D','0.49','3038'],['G·S2','Laa','27K / 57D','0.47','2072'],['R·S1','Laa','17K / 56D','0.30','1525'],['R·S2','Laa','27K / 63D','0.43','2388']],
+  ps));
+
+  out.push(block('Search & Destroy','💣',
+  [
+    ['Yatze','pk','Yatze','13K/0D on SnD Redwood G·S2 — did not die once in the entire map','Score 1250 · KD ∞'],
+    ['Yatze','pk','Yatze','16K/2D on SnD Breach G·S1 — second highest SnD KD (with deaths) in the dataset','KD 8.00 · Score 1550'],
+    ['Yatze','pk','Yatze','13K/2D on SnD Fringe R·S1 — third highest SnD KD in the dataset','KD 6.50 · Score 1650'],
+    ['Rod','pk','Rod','18K/5D on SnD Hunted G·S1 — most kills in any SnD map across both LANs','KD 3.60 · Score 1700'],
+    ['Crazy','pk','Crazy','15K/4D on SnD Breach R·S2 — highest SnD score in the dataset','KD 3.75 · Score 1750'],
+    ['Chris','pk','Chris','9K/6D on SnD Breach R·S2 — highest SnD score for any DZ player across Raynes','Score 1300 · KD 1.50'],
+  ],
+  [
+    ['Yatze','pr','Yatze','SnD KD above 3.0 in three of four series — an outlier in this gamemode','3.23 · 3.50 · 6.50 · 1.43'],
+    ['Crazy','up','Crazy','SnD KD went from modest in G·S1 to elite by R·S2, with a slight dip at R·S1 along the way','1.05 → 3.00 → 2.67 → 3.75'],
+    ['Chris','up','Chris','SnD KD trending up across both LANs — best showing in R·S2','1.05 · 0.60 · 1.17 · 1.50'],
+    ['Larry','nt','Larry','SnD KD at its lowest in Raynes S1 (1K/6D) but recovered in R·S2','0.88 · 0.69 · 0.17 · 0.89'],
+    ['Laa','dn','Laa','SnD avg deaths per map climbed to 11 in R·S2 — highest in the lobby','3K / 11D · KD 0.27'],
+  ],
+  [['G·S1','Yatze','42K / 13D','3.23','1450'],['G·S2','Yatze','21K / 6D','3.50','1062'],['R·S1','Yatze','13K / 2D','6.50','1650'],['R·S2','Crazy','15K / 4D','3.75','1750']],
+  [['G·S1','Conor','9K / 19D','0.47','383'],['G·S2','Beige','6K / 12D','0.50','350'],['R·S1','Laa','3K / 7D','0.43','475'],['R·S2','Laa','3K / 11D','0.27','625']],
+  ps));
+
+  out.push(block('Capture the Flag','🚩',
+  [
+    ['Crazy','pk','Crazy','38K/16D on CTF Fringe G·S1 — most kills and highest score in any CTF map across both LANs','KD 2.38 · Score 4375'],
+    ['DZ','pk','DZ','24K/9D on CTF Evac G·S2 — highest CTF KD of any player across both LANs','KD 2.67 · Score 2600'],
+    ['Larry','pk','Larry','29K/14D on CTF Fringe R·S2 — best CTF map for Team DZ at Raynes','KD 2.07 · Score 3725'],
+  ],
+  [
+    ['Larry','up','Larry','CTF KD risen in each appearance — quietly becoming DZ\'s CTF anchor','0.80 → 1.55 → 2.07'],
+    ['Reay','pr','Reay','CTF KD above 1.0 in all three appearances — the most reliable CTF fragger','1.06 · 1.36 · 1.30'],
+    ['DZ','nt','DZ','CTF KD dropped sharply from peak of 2.67 (G·S2) to 0.50 (R·S2) — Larry covered the slack','2.67 → 0.50'],
+    ['Conor','up','Conor','CTF KD improved in each series — best showing yet in R·S2','0.67 → 0.81 → 1.12'],
+    ['Yatze','nt','Yatze','CTF KD dipped significantly in G·S2 before recovering at Raynes','1.47 → 0.70 → 1.21'],
+  ],
+  [['G·S1','Crazy','38K / 16D','2.38','4375'],['G·S2','DZ','24K / 9D','2.67','2600'],['R·S1','—','CTF not played','—','—'],['R·S2','Larry','29K / 14D','2.07','3725']],
+  [['G·S1','Laa','9K / 23D','0.39','1425'],['G·S2','Beige','10K / 16D','0.62','1350'],['R·S1','—','CTF not played','—','—'],['R·S2','DZ','7K / 14D','0.50','1300']],
+  ps));
+
+  out.push(block('Uplink','🛸',
+  [
+    ['Aidan','pk','Aidan','32K/13D on Uplink Redwood G·S1 — highest Uplink KD in the entire dataset','KD 2.46 · Score 3150'],
+    ['Yatze','pk','Yatze','31K/17D on Uplink Breach G·S2 — highest Uplink score in the dataset','KD 1.82 · Score 3875'],
+    ['Crazy','pk','Crazy','30K/16D on Uplink Stronghold R·S1 — highest Uplink KD of anyone at Raynes','KD 1.88 · Score 3475'],
+  ],
+  [
+    ['Yatze','pr','Yatze','Positive Uplink KD in all three series played','1.53 · 1.82 · 1.32'],
+    ['Crazy','up','Crazy','Uplink KD peaked in Raynes S1 — best individual Uplink series','1.25 → 1.05 → 1.88'],
+    ['DZ','up','DZ','Uplink KD improved across all three appearances — 1.42 at Raynes the high','1.07 → 1.00 → 1.42'],
+    ['Larry','up','Larry','Uplink KD grown across every appearance — quietly trending positive','0.65 → 0.76 → 1.00'],
+    ['Conor','up','Conor','Uplink KD above 1.0 for the first time in Raynes S1 — best showing yet','0.74 → 0.95 → 1.12'],
+    ['Rod','nt','Rod','Uplink KD has come down each series since G·S1','1.36 → 0.92 → 0.80'],
+  ],
+  [['G·S1','Aidan','32K / 13D','2.46','3150'],['G·S2','Yatze','31K / 17D','1.82','3875'],['R·S1','Crazy','30K / 16D','1.88','3475'],['R·S2','—','Uplink not played','—','—']],
+  [['G·S1','Chris','14K / 26D','0.54','1460'],['G·S2','Aidan','13K / 18D','0.72','1575'],['R·S1','Laa','7K / 18D','0.39','1025'],['R·S2','—','Uplink not played','—','—']],
+  ps));
+
+  document.getElementById('highlights').innerHTML=out.join('');
+}
+
+
+// ════════════════════════════════════════════════════════════════════════════
+// PLAYER VS PLAYER — FULL FEATURE
+// ════════════════════════════════════════════════════════════════════════════
+const ALL_P=[...YP,...DP];
+const PVP_OVERALL={
+  Yatze:{k:591,d:353,kd:1.67,sc:3573,ht:72,maps:21},
+  Rod:{k:442,d:368,kd:1.20,sc:2685,ht:31,maps:21},
+  Crazy:{k:476,d:374,kd:1.27,sc:3002,ht:74,maps:21},
+  Aidan:{k:223,d:203,kd:1.10,sc:2313,ht:44,maps:13},
+  Beige:{k:302,d:379,kd:0.80,sc:1918,ht:85,maps:21},
+  Laa:{k:208,d:395,kd:0.53,sc:1441,ht:78,maps:21},
+  Larry:{k:420,d:433,kd:0.97,sc:2804,ht:66,maps:21},
+  Dub:{k:199,d:238,kd:0.84,sc:2057,ht:137,maps:13},
+  Reay:{k:419,d:425,kd:0.99,sc:2633,ht:54,maps:21},
+  DZ:{k:345,d:330,kd:1.05,sc:2200,ht:120,maps:21},
+  Conor:{k:333,d:390,kd:0.85,sc:2164,ht:53,maps:21},
+  Chris:{k:341,d:450,kd:0.76,sc:2280,ht:67,maps:21}
+};
+const PVP_GM={
+  Yatze:{HP:{k:354,d:211,kd:1.68,sc:5772,maps:8,ht:72},SND:{k:86,d:28,kd:3.07,sc:1318,maps:7,ht:null},CTF:{k:65,d:58,kd:1.12,sc:2902,maps:3,ht:null},Uplink:{k:86,d:56,kd:1.54,sc:3642,maps:3,ht:null}},
+  Rod:{HP:{k:273,d:213,kd:1.28,sc:4456,maps:8,ht:31},SND:{k:49,d:37,kd:1.32,sc:771,maps:7,ht:null},CTF:{k:59,d:55,kd:1.07,sc:2633,maps:3,ht:null},Uplink:{k:61,d:63,kd:0.97,sc:2478,maps:3,ht:null}},
+  Crazy:{HP:{k:265,d:232,kd:1.14,sc:4750,maps:8,ht:74},SND:{k:64,d:33,kd:1.94,sc:1075,maps:7,ht:null},CTF:{k:75,d:56,kd:1.34,sc:3117,maps:3,ht:null},Uplink:{k:72,d:53,kd:1.36,sc:2725,maps:3,ht:null}},
+  Aidan:{HP:{k:122,d:111,kd:1.10,sc:4168,maps:4,ht:44},SND:{k:23,d:24,kd:0.96,sc:905,maps:5,ht:null},CTF:{k:33,d:37,kd:0.89,sc:2075,maps:2,ht:null},Uplink:{k:45,d:31,kd:1.45,sc:2362,maps:2,ht:null}},
+  Beige:{HP:{k:196,d:221,kd:0.89,sc:3379,maps:8,ht:85},SND:{k:30,d:44,kd:0.68,sc:496,maps:7,ht:null},CTF:{k:36,d:61,kd:0.59,sc:1675,maps:3,ht:null},Uplink:{k:40,d:53,kd:0.75,sc:1583,maps:3,ht:null}},
+  Laa:{HP:{k:114,d:240,kd:0.47,sc:2271,maps:8,ht:78},SND:{k:30,d:49,kd:0.61,sc:561,maps:7,ht:null},CTF:{k:32,d:56,kd:0.57,sc:1450,maps:3,ht:null},Uplink:{k:32,d:50,kd:0.64,sc:1275,maps:3,ht:null}},
+  Larry:{HP:{k:259,d:261,kd:0.99,sc:4725,maps:8,ht:66},SND:{k:40,d:53,kd:0.75,sc:711,maps:7,ht:null},CTF:{k:66,d:50,kd:1.32,sc:3150,maps:3,ht:null},Uplink:{k:55,d:69,kd:0.80,sc:2220,maps:3,ht:null}},
+  Dub:{HP:{k:102,d:124,kd:0.82,sc:4018,maps:4,ht:137},SND:{k:21,d:37,kd:0.57,sc:435,maps:5,ht:null},CTF:{k:40,d:39,kd:1.03,sc:2338,maps:2,ht:null},Uplink:{k:36,d:38,kd:0.95,sc:1912,maps:2,ht:null}},
+  Reay:{HP:{k:246,d:253,kd:0.97,sc:4178,maps:8,ht:54},SND:{k:47,d:52,kd:0.90,sc:804,maps:7,ht:null},CTF:{k:64,d:52,kd:1.23,sc:3017,maps:3,ht:null},Uplink:{k:62,d:68,kd:0.91,sc:2400,maps:3,ht:null}},
+  DZ:{HP:{k:214,d:202,kd:1.06,sc:3767,maps:8,ht:120},SND:{k:32,d:51,kd:0.63,sc:579,maps:7,ht:null},CTF:{k:54,d:38,kd:1.42,sc:2348,maps:3,ht:null},Uplink:{k:45,d:39,kd:1.15,sc:1658,maps:3,ht:null}},
+  Conor:{HP:{k:211,d:237,kd:0.89,sc:3697,maps:8,ht:53},SND:{k:26,d:45,kd:0.58,sc:443,maps:7,ht:null},CTF:{k:45,d:53,kd:0.85,sc:2083,maps:3,ht:null},Uplink:{k:51,d:55,kd:0.93,sc:2175,maps:3,ht:null}},
+  Chris:{HP:{k:194,d:266,kd:0.73,sc:3601,maps:8,ht:67},SND:{k:47,d:48,kd:0.98,sc:879,maps:7,ht:null},CTF:{k:47,d:66,kd:0.71,sc:2117,maps:3,ht:null},Uplink:{k:53,d:70,kd:0.76,sc:2187,maps:3,ht:null}}
+};
+
+let pvpM='kd',pvpV='series',pvpGM='overall';
+let pvpMainChart=null,pvpRadarChart=null;
+
+function getPvPData(p,m,v,g){
+  if(v==='series'){
+    if(m==='hilltime') return HT_SERIES[p]||[null,null,null,null];
+    const src=m==='kd'?D.kd:m==='kills'?D.kills:m==='deaths'?D.deaths:D.score;
+    return (src[g]&&src[g][p])?src[g][p]:[null,null,null,null];
+  }
+  if(v==='lan'){
+    if(m==='hilltime') return HT_LAN[p]||[null,null];
+    const src=m==='kd'?DL.kd:m==='kills'?DL.kills:m==='deaths'?DL.deaths:DL.score;
+    return (src[g]&&src[g][p])?src[g][p]:[null,null];
+  }
+  if(v==='gamemode'){
+    const o=PVP_OVERALL[p],gobj=PVP_GM[p];
+    const gms=['HP','SND','CTF','Uplink'];
+    if(m==='kd') return [o.kd,...gms.map(gm=>gobj[gm]?.kd??null)];
+    if(m==='kills') return [+(o.k/o.maps).toFixed(1),...gms.map(gm=>gobj[gm]?+(gobj[gm].k/gobj[gm].maps).toFixed(1):null)];
+    if(m==='deaths') return [+(o.d/o.maps).toFixed(1),...gms.map(gm=>gobj[gm]?+(gobj[gm].d/gobj[gm].maps).toFixed(1):null)];
+    if(m==='score') return [o.sc,...gms.map(gm=>gobj[gm]?.sc??null)];
+    if(m==='hilltime') return [o.ht,gobj.HP?.ht??null,null,null,null];
+  }
+  return [];
+}
+
+function getPvPLabels(v){
+  if(v==='series') return SERIES;
+  if(v==='lan') return LANS;
+  return ['Overall','HP','SnD','CTF','Uplink'];
+}
+
+function renderPVP(){
+  const pa=document.getElementById('pvp-a').value, pb=document.getElementById('pvp-b').value;
+  const initials=p=>p.slice(0,2).toUpperCase();
+  document.getElementById('pvp-cards').innerHTML=[pa,pb].map(p=>`
+    <div class="pvp-pcard">
+      <div class="pvp-avatar" style="background:${PC[p]}">${initials(p)}</div>
+      <div><div class="pvp-pname">${p}</div><div class="pvp-pteam">${YP.includes(p)?'Team Yatze':'Team DZ'}</div></div>
+    </div>`).join('');
+
+  // Show/hide gamemode filter
+  const gmVisible = pvpV!=='gamemode';
+  document.getElementById('pvp-gm-row').style.display=gmVisible?'flex':'none';
+
+  // Note
+  const noteEl=document.getElementById('pvp-note');
+  if(pvpM==='hilltime'&&pvpV==='gamemode') noteEl.textContent='Hill time is HP-specific — showing HP value in HP column and Overall, null elsewhere.';
+  else if(pvpV==='gamemode') noteEl.textContent='Gamemode view shows combined stats across all appearances in each gamemode.';
+  else noteEl.textContent='';
+
+  // Labels + data
+  const labels=getPvPLabels(pvpV);
+  const aData=getPvPData(pa,pvpM,pvpV,pvpGM);
+  const bData=getPvPData(pb,pvpM,pvpV,pvpGM);
+  const showBE=pvpM==='kd';
+  document.getElementById('pvp-be-note').style.display=showBE?'flex':'none';
+
+  const allVals=[...aData,...bData].filter(v=>v!=null);
+  const yMin=allVals.length?Math.max(0,+(Math.min(...allVals)*0.85).toFixed(1)):0;
+  const yMax=allVals.length?+(Math.max(...allVals)*1.15).toFixed(1):2;
+  const mLabel={kd:'KD ratio',kills:'Avg kills/map',deaths:'Avg deaths/map',score:'Avg score/map',hilltime:'Avg hill time (HP)'};
+  const gmLabel={overall:'Overall',HP:'Hardpoint',SND:'SnD',CTF:'CTF',Uplink:'Uplink'};
+  const vLabel={series:'by series',lan:'by LAN',gamemode:'by gamemode'};
+  document.getElementById('pvp-main-label').textContent=`${mLabel[pvpM]} — ${pvpV==='gamemode'?'by gamemode':(gmLabel[pvpGM]+' '+vLabel[pvpV])}`;
+
+  if(pvpMainChart) pvpMainChart.destroy();
+  pvpMainChart=new Chart(document.getElementById('pvp-main'),{
+    type:'bar',
+    data:{labels,datasets:[
+      {label:pa,data:aData,backgroundColor:PC[pa]+'bb',borderColor:PC[pa],borderWidth:1.5,borderRadius:4,spanGaps:true},
+      {label:pb,data:bData,backgroundColor:PC[pb]+'bb',borderColor:PC[pb],borderWidth:1.5,borderRadius:4,spanGaps:true}
+    ]},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{
+        legend:{position:'top',labels:{color:'#cfd3e0',font:{size:11},boxWidth:12,padding:10}},
+        tooltip:{callbacks:{label:c=>{const v=c.parsed.y;if(v==null)return'';if(pvpM==='hilltime')return`${c.dataset.label}: ${fmtTime(v)}`;if(pvpM==='kd')return`${c.dataset.label}: ${v.toFixed(2)}`;if(pvpM==='score')return`${c.dataset.label}: ${Math.round(v).toLocaleString()}`;return`${c.dataset.label}: ${v.toFixed(1)}`;}}},
+        datalabels:{display:false}
+      },
+      scales:{
+        x:{grid:{color:GC},ticks:{color:TC,font:{size:11}}},
+        y:{min:yMin,max:yMax,grid:{color:GC},ticks:{color:TC,font:{size:11},callback:v=>pvpM==='hilltime'?fmtTime(v):pvpM==='kd'?v.toFixed(2):pvpM==='score'?Math.round(v).toLocaleString():v.toFixed(1)}}
+      }
+    },
+    plugins:[{id:'be',afterDraw(chart){
+      if(!showBE)return;
+      const{ctx:c,chartArea:ca,scales:s}=chart;
+      if(!s.y)return;
+      const y=s.y.getPixelForValue(1.0);
+      if(y<ca.top||y>ca.bottom)return;
+      c.save();c.strokeStyle='rgba(255,167,38,0.5)';c.lineWidth=1.2;c.setLineDash([4,4]);
+      c.beginPath();c.moveTo(ca.left,y);c.lineTo(ca.right,y);c.stroke();c.restore();
+    }}]
+  });
+
+  // Radar — always KD by gamemode
+  const dims=['Overall','HP','SnD','CTF','Uplink'];
+  const aKD=[PVP_OVERALL[pa].kd,...['HP','SND','CTF','Uplink'].map(g=>PVP_GM[pa][g]?.kd??0)];
+  const bKD=[PVP_OVERALL[pb].kd,...['HP','SND','CTF','Uplink'].map(g=>PVP_GM[pb][g]?.kd??0)];
+  const maxR=+(Math.max(...aKD,...bKD)*1.2).toFixed(1);
+  if(pvpRadarChart) pvpRadarChart.destroy();
+  pvpRadarChart=new Chart(document.getElementById('pvp-radar'),{
+    type:'radar',
+    data:{labels:dims,datasets:[
+      {label:pa,data:aKD,borderColor:PC[pa],backgroundColor:PC[pa]+'2a',pointBackgroundColor:PC[pa],borderWidth:2,pointRadius:3},
+      {label:pb,data:bKD,borderColor:PC[pb],backgroundColor:PC[pb]+'2a',pointBackgroundColor:PC[pb],borderWidth:2,pointRadius:3}
+    ]},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{position:'bottom',labels:{color:'#cfd3e0',font:{size:10},boxWidth:10,padding:6}},datalabels:{display:false}},
+      scales:{r:{min:0,max:maxR,grid:{color:GC},angleLines:{color:GC},pointLabels:{color:'#cfd3e0',font:{size:10}},ticks:{display:false,backdropColor:'transparent'}}}
+    }
+  });
+
+  // Comprehensive head-to-head table
+  const fKD2=v=>v!=null?v.toFixed(2):'—';
+  const fK=v=>v!=null?v.toFixed(1):'—';
+  const fSc=v=>v!=null?Math.round(v).toLocaleString():'—';
+  const fHT2=v=>v!=null?fmtTime(v):'—';
+  function trow(label,av,bv,fmt,lowerBetter){
+    const aw=av!=null&&bv!=null&&(lowerBetter?av<bv:av>bv);
+    const bw=av!=null&&bv!=null&&(lowerBetter?bv<av:bv>av);
+    return `<tr><td>${label}</td><td class="${aw?'win':''}">${fmt(av)}</td><td class="${bw?'win':''}">${fmt(bv)}</td></tr>`;
+  }
+  const oa=PVP_OVERALL[pa],ob=PVP_OVERALL[pb];
+  const ga=PVP_GM[pa],gb=PVP_GM[pb];
+  let rows=`<tr class="tbl-section"><td colspan="3">Overall</td></tr>`;
+  rows+=trow('KD',oa.kd,ob.kd,fKD2,false);
+  rows+=trow('Total kills',oa.k,ob.k,v=>v!=null?Math.round(v).toLocaleString():'—',false);
+  rows+=trow('Total deaths',oa.d,ob.d,v=>v!=null?Math.round(v).toLocaleString():'—',true);
+  rows+=trow('Kills/map',+(oa.k/oa.maps).toFixed(1),+(ob.k/ob.maps).toFixed(1),fK,false);
+  rows+=trow('Deaths/map',+(oa.d/oa.maps).toFixed(1),+(ob.d/ob.maps).toFixed(1),fK,true);
+  rows+=trow('Avg score/map',oa.sc,ob.sc,fSc,false);
+  rows+=trow('Avg hill time',oa.ht,ob.ht,fHT2,false);
+  ['HP','SND','CTF','Uplink'].forEach(gm=>{
+    const gmN={HP:'Hardpoint',SND:'Search & Destroy',CTF:'CTF',Uplink:'Uplink'}[gm];
+    rows+=`<tr class="tbl-section"><td colspan="3">${gmN}</td></tr>`;
+    const av=ga[gm],bv=gb[gm];
+    rows+=trow('KD',av?.kd??null,bv?.kd??null,fKD2,false);
+    rows+=trow('Kills/map',av?+(av.k/av.maps).toFixed(1):null,bv?+(bv.k/bv.maps).toFixed(1):null,fK,false);
+    rows+=trow('Deaths/map',av?+(av.d/av.maps).toFixed(1):null,bv?+(bv.d/bv.maps).toFixed(1):null,fK,true);
+    rows+=trow('Score/map',av?.sc??null,bv?.sc??null,fSc,false);
+    if(gm==='HP') rows+=trow('Avg hill time',av?.ht??null,bv?.ht??null,fHT2,false);
+  });
+  document.getElementById('pvp-table-wrap').innerHTML=`
+    <table class="pvp-table">
+      <thead><tr><th>Metric</th><th style="color:${PC[pa]}">${pa}</th><th style="color:${PC[pb]}">${pb}</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+function setPvPM(m,el){pvpM=m;document.querySelectorAll('#pvpm-pills .p').forEach(p=>p.classList.remove('on'));el.classList.add('on');renderPVP();}
+function setPvPV(v,el){pvpV=v;document.querySelectorAll('#pvpv-pills .p').forEach(p=>p.classList.remove('on'));el.classList.add('on');renderPVP();}
+function setPvPGM(g,el){pvpGM=g;document.querySelectorAll('#pvpgm-pills .p').forEach(p=>p.classList.remove('on'));el.classList.add('on');renderPVP();}
+
+function initPVP(){
+  const a=document.getElementById('pvp-a'),b=document.getElementById('pvp-b');
+  a.innerHTML=ALL_P.map(p=>`<option value="${p}" ${p==='Yatze'?'selected':''}>${p} (${YP.includes(p)?'Yatze':'DZ'})</option>`).join('');
+  b.innerHTML=ALL_P.map(p=>`<option value="${p}" ${p==='Larry'?'selected':''}>${p} (${YP.includes(p)?'Yatze':'DZ'})</option>`).join('');
+  renderPVP();
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// TOP 10 / WORST 10 INDIVIDUAL MAP LEADERBOARDS
+// ════════════════════════════════════════════════════════════════════════════
+const T10={
+  HP:{
+    kills:{top:[
+      {r:1,p:'Yatze',map:'Stronghold',s:'G·S1',k:60,d:38,kd:1.58,sc:8000,ht:'01:37'},
+      {r:2,p:'Yatze',map:'Stronghold',s:'R·S2',k:55,d:22,kd:2.50,sc:6600,ht:'01:30'},
+      {r:3,p:'Rod',map:'Stronghold',s:'G·S1',k:53,d:24,kd:2.21,sc:7000,ht:'00:28'},
+      {r:4,p:'Yatze',map:'Fringe',s:'R·S2',k:47,d:21,kd:2.24,sc:5575,ht:'01:16'},
+      {r:5,p:'Larry',map:'Stronghold',s:'G·S1',k:45,d:37,kd:1.22,sc:6775,ht:'01:35'},
+      {r:6,p:'Reay',map:'Evac',s:'R·S1',k:43,d:22,kd:1.95,sc:5725,ht:'00:55'},
+      {r:7,p:'Yatze',map:'Fringe',s:'G·S2',k:42,d:30,kd:1.40,sc:5625,ht:'00:53'},
+      {r:8,p:'Yatze',map:'Evac',s:'R·S1',k:40,d:28,kd:1.43,sc:5750,ht:'01:25'},
+      {r:9,p:'Yatze',map:'Breach',s:'G·S2',k:39,d:22,kd:1.77,sc:5205,ht:'00:56'},
+      {r:10,p:'Yatze',map:'Breach',s:'R·S1',k:39,d:30,kd:1.30,sc:5100,ht:'01:00'}],
+    worst:[
+      {r:1,p:'Laa',map:'Breach',s:'R·S1',k:8,d:24,kd:0.33,sc:1425,ht:'01:57'},
+      {r:2,p:'Laa',map:'Evac',s:'R·S1',k:9,d:32,kd:0.28,sc:1625,ht:'01:06'},
+      {r:3,p:'Laa',map:'Breach',s:'G·S2',k:12,d:25,kd:0.48,sc:2260,ht:'01:05'},
+      {r:4,p:'Laa',map:'Stronghold',s:'R·S2',k:12,d:36,kd:0.33,sc:2175,ht:'01:30'},
+      {r:5,p:'Chris',map:'Evac',s:'G·S1',k:15,d:37,kd:0.41,sc:2625,ht:'01:11'},
+      {r:6,p:'Laa',map:'Fringe',s:'G·S2',k:15,d:32,kd:0.47,sc:1885,ht:'00:27'},
+      {r:7,p:'Laa',map:'Fringe',s:'R·S2',k:15,d:27,kd:0.56,sc:2600,ht:'02:14'},
+      {r:8,p:'Laa',map:'Stronghold',s:'G·S1',k:16,d:38,kd:0.42,sc:2550,ht:'01:01'},
+      {r:9,p:'Beige',map:'Breach',s:'R·S1',k:16,d:30,kd:0.53,sc:2850,ht:'02:27'},
+      {r:10,p:'Dub',map:'Evac',s:'G·S1',k:18,d:31,kd:0.58,sc:2985,ht:'02:20'}]},
+    kd:{top:[
+      {r:1,p:'Yatze',map:'Stronghold',s:'R·S2',k:55,d:22,kd:2.50,sc:6600,ht:'01:30'},
+      {r:2,p:'Yatze',map:'Fringe',s:'R·S2',k:47,d:21,kd:2.24,sc:5575,ht:'01:16'},
+      {r:3,p:'Rod',map:'Stronghold',s:'G·S1',k:53,d:24,kd:2.21,sc:7000,ht:'00:28'},
+      {r:4,p:'Reay',map:'Evac',s:'R·S1',k:43,d:22,kd:1.95,sc:5725,ht:'00:55'},
+      {r:5,p:'Yatze',map:'Breach',s:'G·S2',k:39,d:22,kd:1.77,sc:5205,ht:'00:56'},
+      {r:6,p:'Crazy',map:'Fringe',s:'R·S2',k:38,d:22,kd:1.73,sc:4875,ht:'01:11'},
+      {r:7,p:'Yatze',map:'Evac',s:'G·S1',k:32,d:20,kd:1.60,sc:4325,ht:'00:58'},
+      {r:8,p:'Yatze',map:'Stronghold',s:'G·S1',k:60,d:38,kd:1.58,sc:8000,ht:'01:37'},
+      {r:9,p:'Dub',map:'Breach',s:'G·S2',k:33,d:21,kd:1.57,sc:4275,ht:'02:18'},
+      {r:10,p:'Larry',map:'Breach',s:'R·S1',k:37,d:24,kd:1.54,sc:5375,ht:'01:20'}],
+    worst:[
+      {r:1,p:'Laa',map:'Evac',s:'R·S1',k:9,d:32,kd:0.28,sc:1625,ht:'01:06'},
+      {r:2,p:'Laa',map:'Breach',s:'R·S1',k:8,d:24,kd:0.33,sc:1425,ht:'01:57'},
+      {r:3,p:'Laa',map:'Stronghold',s:'R·S2',k:12,d:36,kd:0.33,sc:2175,ht:'01:30'},
+      {r:4,p:'Chris',map:'Evac',s:'G·S1',k:15,d:37,kd:0.41,sc:2625,ht:'01:11'},
+      {r:5,p:'Laa',map:'Stronghold',s:'G·S1',k:16,d:38,kd:0.42,sc:2550,ht:'01:01'},
+      {r:6,p:'Laa',map:'Fringe',s:'G·S2',k:15,d:32,kd:0.47,sc:1885,ht:'00:27'},
+      {r:7,p:'Laa',map:'Breach',s:'G·S2',k:12,d:25,kd:0.48,sc:2260,ht:'01:05'},
+      {r:8,p:'Beige',map:'Breach',s:'R·S1',k:16,d:30,kd:0.53,sc:2850,ht:'02:27'},
+      {r:9,p:'Laa',map:'Fringe',s:'R·S2',k:15,d:27,kd:0.56,sc:2600,ht:'02:14'},
+      {r:10,p:'Chris',map:'Stronghold',s:'G·S1',k:24,d:42,kd:0.57,sc:3450,ht:'00:56'}]},
+    score:{top:[
+      {r:1,p:'Yatze',map:'Stronghold',s:'G·S1',k:60,d:38,kd:1.58,sc:8000,ht:'01:37'},
+      {r:2,p:'Rod',map:'Stronghold',s:'G·S1',k:53,d:24,kd:2.21,sc:7000,ht:'00:28'},
+      {r:3,p:'Larry',map:'Stronghold',s:'G·S1',k:45,d:37,kd:1.22,sc:6775,ht:'01:35'},
+      {r:4,p:'Yatze',map:'Stronghold',s:'R·S2',k:55,d:22,kd:2.50,sc:6600,ht:'01:30'},
+      {r:5,p:'Crazy',map:'Fringe',s:'G·S2',k:38,d:30,kd:1.27,sc:5825,ht:'01:27'},
+      {r:6,p:'Yatze',map:'Evac',s:'R·S1',k:40,d:28,kd:1.43,sc:5750,ht:'01:25'},
+      {r:7,p:'Reay',map:'Evac',s:'R·S1',k:43,d:22,kd:1.95,sc:5725,ht:'00:55'},
+      {r:8,p:'Yatze',map:'Fringe',s:'G·S2',k:42,d:30,kd:1.40,sc:5625,ht:'00:53'},
+      {r:9,p:'Yatze',map:'Fringe',s:'R·S2',k:47,d:21,kd:2.24,sc:5575,ht:'01:16'},
+      {r:10,p:'Larry',map:'Breach',s:'R·S1',k:37,d:24,kd:1.54,sc:5375,ht:'01:20'}],
+    worst:[
+      {r:1,p:'Laa',map:'Breach',s:'R·S1',k:8,d:24,kd:0.33,sc:1425,ht:'01:57'},
+      {r:2,p:'Laa',map:'Evac',s:'R·S1',k:9,d:32,kd:0.28,sc:1625,ht:'01:06'},
+      {r:3,p:'Laa',map:'Fringe',s:'G·S2',k:15,d:32,kd:0.47,sc:1885,ht:'00:27'},
+      {r:4,p:'Laa',map:'Stronghold',s:'R·S2',k:12,d:36,kd:0.33,sc:2175,ht:'01:30'},
+      {r:5,p:'Laa',map:'Breach',s:'G·S2',k:12,d:25,kd:0.48,sc:2260,ht:'01:05'},
+      {r:6,p:'Laa',map:'Stronghold',s:'G·S1',k:16,d:38,kd:0.42,sc:2550,ht:'01:01'},
+      {r:7,p:'Laa',map:'Fringe',s:'R·S2',k:15,d:27,kd:0.56,sc:2600,ht:'02:14'},
+      {r:8,p:'Chris',map:'Evac',s:'G·S1',k:15,d:37,kd:0.41,sc:2625,ht:'01:11'},
+      {r:9,p:'Beige',map:'Breach',s:'R·S1',k:16,d:30,kd:0.53,sc:2850,ht:'02:27'},
+      {r:10,p:'Conor',map:'Evac',s:'R·S1',k:23,d:19,kd:1.21,sc:2900,ht:'00:27'}]},
+    hilltime:{top:[
+      {r:1,p:'DZ',map:'Evac',s:'R·S1',k:25,d:23,kd:1.09,sc:3850,ht:'02:49'},
+      {r:2,p:'Beige',map:'Fringe',s:'R·S2',k:23,d:25,kd:0.92,sc:3475,ht:'02:33'},
+      {r:3,p:'Beige',map:'Breach',s:'R·S1',k:16,d:30,kd:0.53,sc:2850,ht:'02:27'},
+      {r:4,p:'Dub',map:'Evac',s:'G·S1',k:18,d:31,kd:0.58,sc:2985,ht:'02:20'},
+      {r:5,p:'Dub',map:'Breach',s:'G·S2',k:33,d:21,kd:1.57,sc:4275,ht:'02:18'},
+      {r:6,p:'Dub',map:'Stronghold',s:'G·S1',k:30,d:38,kd:0.79,sc:4910,ht:'02:17'},
+      {r:7,p:'DZ',map:'Stronghold',s:'R·S2',k:28,d:32,kd:0.88,sc:4250,ht:'02:17'},
+      {r:8,p:'DZ',map:'Evac',s:'G·S1',k:24,d:17,kd:1.41,sc:3300,ht:'02:14'},
+      {r:9,p:'Dub',map:'Fringe',s:'G·S2',k:21,d:34,kd:0.62,sc:3900,ht:'02:14'},
+      {r:10,p:'Laa',map:'Fringe',s:'R·S2',k:15,d:27,kd:0.56,sc:2600,ht:'02:14'}],
+    worst:[
+      {r:1,p:'Rod',map:'Breach',s:'G·S2',k:27,d:30,kd:0.90,sc:3420,ht:'00:09'},
+      {r:2,p:'Crazy',map:'Evac',s:'R·S1',k:22,d:35,kd:0.63,sc:3475,ht:'00:10'},
+      {r:3,p:'Beige',map:'Fringe',s:'G·S2',k:24,d:27,kd:0.89,sc:3170,ht:'00:13'},
+      {r:4,p:'Rod',map:'Fringe',s:'G·S2',k:31,d:28,kd:1.11,sc:4250,ht:'00:20'},
+      {r:5,p:'Rod',map:'Breach',s:'R·S1',k:34,d:26,kd:1.31,sc:4175,ht:'00:21'},
+      {r:6,p:'Laa',map:'Fringe',s:'G·S2',k:15,d:32,kd:0.47,sc:1885,ht:'00:27'},
+      {r:7,p:'Conor',map:'Evac',s:'R·S1',k:23,d:19,kd:1.21,sc:2900,ht:'00:27'},
+      {r:8,p:'Larry',map:'Fringe',s:'R·S2',k:25,d:34,kd:0.74,sc:3325,ht:'00:27'},
+      {r:9,p:'Rod',map:'Stronghold',s:'G·S1',k:53,d:24,kd:2.21,sc:7000,ht:'00:28'},
+      {r:10,p:'Conor',map:'Breach',s:'G·S2',k:22,d:30,kd:0.73,sc:3075,ht:'00:30'}]}
+  },
+  SND:{
+    kills:{top:[
+      {r:1,p:'Rod',map:'Hunted',s:'G·S1',k:18,d:5,kd:3.60,sc:1700,ht:null},
+      {r:2,p:'Yatze',map:'Breach',s:'G·S1',k:16,d:2,kd:8.00,sc:1550,ht:null},
+      {r:3,p:'Crazy',map:'Breach',s:'R·S2',k:15,d:4,kd:3.75,sc:1750,ht:null},
+      {r:4,p:'Yatze',map:'Hunted',s:'G·S1',k:14,d:6,kd:2.33,sc:1600,ht:null},
+      {r:5,p:'Yatze',map:'Redwood',s:'G·S2',k:13,d:0,kd:null,sc:1250,ht:null,kdNote:'∞'},
+      {r:6,p:'Crazy',map:'Stronghold',s:'G·S2',k:13,d:5,kd:2.60,sc:1525,ht:null},
+      {r:7,p:'Yatze',map:'Fringe',s:'R·S1',k:13,d:2,kd:6.50,sc:1650,ht:null},
+      {r:8,p:'Yatze',map:'Infection',s:'G·S1',k:12,d:5,kd:2.40,sc:1200,ht:null},
+      {r:9,p:'Dub',map:'Hunted',s:'G·S1',k:12,d:10,kd:1.20,sc:1250,ht:null},
+      {r:10,p:'Reay',map:'Hunted',s:'G·S1',k:11,d:9,kd:1.22,sc:1325,ht:null}],
+    worst:[
+      {r:1,p:'Beige',map:'Redwood',s:'G·S2',k:0,d:5,kd:0.00,sc:0,ht:null},
+      {r:2,p:'Dub',map:'Infection',s:'G·S1',k:1,d:8,kd:0.12,sc:100,ht:null},
+      {r:3,p:'Dub',map:'Breach',s:'G·S1',k:1,d:6,kd:0.17,sc:125,ht:null},
+      {r:4,p:'Larry',map:'Fringe',s:'R·S1',k:1,d:6,kd:0.17,sc:175,ht:null},
+      {r:5,p:'Dub',map:'Redwood',s:'G·S2',k:1,d:5,kd:0.20,sc:100,ht:null},
+      {r:6,p:'DZ',map:'Hunted',s:'G·S1',k:2,d:9,kd:0.22,sc:425,ht:null},
+      {r:7,p:'Conor',map:'Hunted',s:'G·S1',k:2,d:8,kd:0.25,sc:400,ht:null},
+      {r:8,p:'Conor',map:'Breach',s:'G·S1',k:2,d:7,kd:0.29,sc:250,ht:null},
+      {r:9,p:'DZ',map:'Redwood',s:'G·S2',k:2,d:6,kd:0.33,sc:350,ht:null},
+      {r:10,p:'Conor',map:'Redwood',s:'G·S2',k:2,d:6,kd:0.33,sc:225,ht:null}]},
+    kd:{top:[
+      {r:1,p:'Yatze',map:'Redwood',s:'G·S2',k:13,d:0,kd:null,sc:1250,ht:null,kdNote:'∞ (0 deaths)'},
+      {r:2,p:'Yatze',map:'Breach',s:'G·S1',k:16,d:2,kd:8.00,sc:1550,ht:null},
+      {r:3,p:'Yatze',map:'Fringe',s:'R·S1',k:13,d:2,kd:6.50,sc:1650,ht:null},
+      {r:4,p:'Crazy',map:'Redwood',s:'G·S2',k:8,d:2,kd:4.00,sc:1125,ht:null},
+      {r:5,p:'Crazy',map:'Breach',s:'R·S2',k:15,d:4,kd:3.75,sc:1750,ht:null},
+      {r:6,p:'Rod',map:'Hunted',s:'G·S1',k:18,d:5,kd:3.60,sc:1700,ht:null},
+      {r:7,p:'Crazy',map:'Fringe',s:'R·S1',k:8,d:3,kd:2.67,sc:875,ht:null},
+      {r:8,p:'Crazy',map:'Stronghold',s:'G·S2',k:13,d:5,kd:2.60,sc:1525,ht:null},
+      {r:9,p:'Yatze',map:'Infection',s:'G·S1',k:12,d:5,kd:2.40,sc:1200,ht:null},
+      {r:10,p:'Yatze',map:'Hunted',s:'G·S1',k:14,d:6,kd:2.33,sc:1600,ht:null}],
+    worst:[
+      {r:1,p:'Beige',map:'Redwood',s:'G·S2',k:0,d:5,kd:0.00,sc:0,ht:null},
+      {r:2,p:'Dub',map:'Infection',s:'G·S1',k:1,d:8,kd:0.12,sc:100,ht:null},
+      {r:3,p:'Dub',map:'Breach',s:'G·S1',k:1,d:6,kd:0.17,sc:125,ht:null},
+      {r:4,p:'Larry',map:'Fringe',s:'R·S1',k:1,d:6,kd:0.17,sc:175,ht:null},
+      {r:5,p:'Dub',map:'Redwood',s:'G·S2',k:1,d:5,kd:0.20,sc:100,ht:null},
+      {r:6,p:'DZ',map:'Hunted',s:'G·S1',k:2,d:9,kd:0.22,sc:425,ht:null},
+      {r:7,p:'Conor',map:'Hunted',s:'G·S1',k:2,d:8,kd:0.25,sc:400,ht:null},
+      {r:8,p:'Laa',map:'Breach',s:'R·S2',k:3,d:11,kd:0.27,sc:625,ht:null},
+      {r:9,p:'Conor',map:'Breach',s:'G·S1',k:2,d:7,kd:0.29,sc:250,ht:null},
+      {r:10,p:'DZ',map:'Redwood',s:'G·S2',k:2,d:6,kd:0.33,sc:350,ht:null}]},
+    score:{top:[
+      {r:1,p:'Crazy',map:'Breach',s:'R·S2',k:15,d:4,kd:3.75,sc:1750,ht:null},
+      {r:2,p:'Rod',map:'Hunted',s:'G·S1',k:18,d:5,kd:3.60,sc:1700,ht:null},
+      {r:3,p:'Yatze',map:'Fringe',s:'R·S1',k:13,d:2,kd:6.50,sc:1650,ht:null},
+      {r:4,p:'Yatze',map:'Hunted',s:'G·S1',k:14,d:6,kd:2.33,sc:1600,ht:null},
+      {r:5,p:'Yatze',map:'Breach',s:'G·S1',k:16,d:2,kd:8.00,sc:1550,ht:null},
+      {r:6,p:'Crazy',map:'Stronghold',s:'G·S2',k:13,d:5,kd:2.60,sc:1525,ht:null},
+      {r:7,p:'Reay',map:'Hunted',s:'G·S1',k:11,d:9,kd:1.22,sc:1325,ht:null},
+      {r:8,p:'Chris',map:'Breach',s:'R·S2',k:9,d:6,kd:1.50,sc:1300,ht:null},
+      {r:9,p:'Dub',map:'Hunted',s:'G·S1',k:12,d:10,kd:1.20,sc:1250,ht:null},
+      {r:10,p:'Yatze',map:'Redwood',s:'G·S2',k:13,d:0,kd:null,sc:1250,ht:null,kdNote:'∞'}],
+    worst:[
+      {r:1,p:'Beige',map:'Redwood',s:'G·S2',k:0,d:5,kd:0.00,sc:0,ht:null},
+      {r:2,p:'Dub',map:'Infection',s:'G·S1',k:1,d:8,kd:0.12,sc:100,ht:null},
+      {r:3,p:'Dub',map:'Redwood',s:'G·S2',k:1,d:5,kd:0.20,sc:100,ht:null},
+      {r:4,p:'Dub',map:'Breach',s:'G·S1',k:1,d:6,kd:0.17,sc:125,ht:null},
+      {r:5,p:'Larry',map:'Fringe',s:'R·S1',k:1,d:6,kd:0.17,sc:175,ht:null},
+      {r:6,p:'Conor',map:'Redwood',s:'G·S2',k:2,d:6,kd:0.33,sc:225,ht:null},
+      {r:7,p:'Conor',map:'Breach',s:'G·S1',k:2,d:7,kd:0.29,sc:250,ht:null},
+      {r:8,p:'Beige',map:'Infection',s:'G·S1',k:3,d:5,kd:0.60,sc:350,ht:null},
+      {r:9,p:'DZ',map:'Redwood',s:'G·S2',k:2,d:6,kd:0.33,sc:350,ht:null},
+      {r:10,p:'DZ',map:'Fringe',s:'R·S1',k:3,d:6,kd:0.50,sc:350,ht:null}]}
+  },
+  CTF:{
+    kills:{top:[
+      {r:1,p:'Crazy',map:'Fringe',s:'G·S1',k:38,d:16,kd:2.38,sc:4375,ht:null},
+      {r:2,p:'Larry',map:'Fringe',s:'R·S2',k:29,d:14,kd:2.07,sc:3725,ht:null},
+      {r:3,p:'Yatze',map:'Fringe',s:'G·S1',k:28,d:19,kd:1.47,sc:3745,ht:null},
+      {r:4,p:'Dub',map:'Fringe',s:'G·S1',k:26,d:23,kd:1.13,sc:3075,ht:null},
+      {r:5,p:'Reay',map:'Fringe',s:'R·S2',k:26,d:20,kd:1.30,sc:3225,ht:null},
+      {r:6,p:'Rod',map:'Fringe',s:'G·S1',k:25,d:21,kd:1.19,sc:3225,ht:null},
+      {r:7,p:'DZ',map:'Evac',s:'G·S2',k:24,d:9,kd:2.67,sc:2600,ht:null},
+      {r:8,p:'DZ',map:'Fringe',s:'G·S1',k:23,d:15,kd:1.53,sc:3145,ht:null},
+      {r:9,p:'Yatze',map:'Fringe',s:'R·S2',k:23,d:19,kd:1.21,sc:2885,ht:null},
+      {r:10,p:'Crazy',map:'Fringe',s:'R·S2',k:23,d:21,kd:1.10,sc:3150,ht:null}],
+    worst:[
+      {r:1,p:'DZ',map:'Fringe',s:'R·S2',k:7,d:14,kd:0.50,sc:1300,ht:null},
+      {r:2,p:'Laa',map:'Fringe',s:'G·S1',k:9,d:23,kd:0.39,sc:1425,ht:null},
+      {r:3,p:'Beige',map:'Evac',s:'G·S2',k:10,d:16,kd:0.62,sc:1350,ht:null},
+      {r:4,p:'Laa',map:'Fringe',s:'R·S2',k:11,d:18,kd:0.61,sc:1350,ht:null},
+      {r:5,p:'Laa',map:'Evac',s:'G·S2',k:12,d:15,kd:0.80,sc:1575,ht:null},
+      {r:6,p:'Beige',map:'Fringe',s:'R·S2',k:12,d:21,kd:0.57,sc:1900,ht:null},
+      {r:7,p:'Conor',map:'Evac',s:'G·S2',k:13,d:16,kd:0.81,sc:1575,ht:null},
+      {r:8,p:'Beige',map:'Fringe',s:'G·S1',k:14,d:24,kd:0.58,sc:1775,ht:null},
+      {r:9,p:'Conor',map:'Fringe',s:'G·S1',k:14,d:21,kd:0.67,sc:1850,ht:null},
+      {r:10,p:'Chris',map:'Fringe',s:'G·S1',k:14,d:27,kd:0.52,sc:2075,ht:null}]},
+    kd:{top:[
+      {r:1,p:'DZ',map:'Evac',s:'G·S2',k:24,d:9,kd:2.67,sc:2600,ht:null},
+      {r:2,p:'Crazy',map:'Fringe',s:'G·S1',k:38,d:16,kd:2.38,sc:4375,ht:null},
+      {r:3,p:'Larry',map:'Fringe',s:'R·S2',k:29,d:14,kd:2.07,sc:3725,ht:null},
+      {r:4,p:'Larry',map:'Evac',s:'G·S2',k:17,d:11,kd:1.55,sc:2975,ht:null},
+      {r:5,p:'DZ',map:'Fringe',s:'G·S1',k:23,d:15,kd:1.53,sc:3145,ht:null},
+      {r:6,p:'Yatze',map:'Fringe',s:'G·S1',k:28,d:19,kd:1.47,sc:3745,ht:null},
+      {r:7,p:'Reay',map:'Evac',s:'G·S2',k:19,d:14,kd:1.36,sc:2800,ht:null},
+      {r:8,p:'Reay',map:'Fringe',s:'R·S2',k:26,d:20,kd:1.30,sc:3225,ht:null},
+      {r:9,p:'Rod',map:'Evac',s:'G·S2',k:19,d:15,kd:1.27,sc:2350,ht:null},
+      {r:10,p:'Yatze',map:'Fringe',s:'R·S2',k:23,d:19,kd:1.21,sc:2885,ht:null}],
+    worst:[
+      {r:1,p:'Laa',map:'Fringe',s:'G·S1',k:9,d:23,kd:0.39,sc:1425,ht:null},
+      {r:2,p:'DZ',map:'Fringe',s:'R·S2',k:7,d:14,kd:0.50,sc:1300,ht:null},
+      {r:3,p:'Chris',map:'Fringe',s:'G·S1',k:14,d:27,kd:0.52,sc:2075,ht:null},
+      {r:4,p:'Beige',map:'Fringe',s:'R·S2',k:12,d:21,kd:0.57,sc:1900,ht:null},
+      {r:5,p:'Beige',map:'Fringe',s:'G·S1',k:14,d:24,kd:0.58,sc:1775,ht:null},
+      {r:6,p:'Laa',map:'Fringe',s:'R·S2',k:11,d:18,kd:0.61,sc:1350,ht:null},
+      {r:7,p:'Beige',map:'Evac',s:'G·S2',k:10,d:16,kd:0.62,sc:1350,ht:null},
+      {r:8,p:'Conor',map:'Fringe',s:'G·S1',k:14,d:21,kd:0.67,sc:1850,ht:null},
+      {r:9,p:'Yatze',map:'Evac',s:'G·S2',k:14,d:20,kd:0.70,sc:2075,ht:null},
+      {r:10,p:'Crazy',map:'Evac',s:'G·S2',k:14,d:19,kd:0.74,sc:1825,ht:null}]},
+    score:{top:[
+      {r:1,p:'Crazy',map:'Fringe',s:'G·S1',k:38,d:16,kd:2.38,sc:4375,ht:null},
+      {r:2,p:'Yatze',map:'Fringe',s:'G·S1',k:28,d:19,kd:1.47,sc:3745,ht:null},
+      {r:3,p:'Larry',map:'Fringe',s:'R·S2',k:29,d:14,kd:2.07,sc:3725,ht:null},
+      {r:4,p:'Rod',map:'Fringe',s:'G·S1',k:25,d:21,kd:1.19,sc:3225,ht:null},
+      {r:5,p:'Reay',map:'Fringe',s:'R·S2',k:26,d:20,kd:1.30,sc:3225,ht:null},
+      {r:6,p:'Crazy',map:'Fringe',s:'R·S2',k:23,d:21,kd:1.10,sc:3150,ht:null},
+      {r:7,p:'DZ',map:'Fringe',s:'G·S1',k:23,d:15,kd:1.53,sc:3145,ht:null},
+      {r:8,p:'Dub',map:'Fringe',s:'G·S1',k:26,d:23,kd:1.13,sc:3075,ht:null},
+      {r:9,p:'Reay',map:'Fringe',s:'G·S1',k:19,d:18,kd:1.06,sc:3025,ht:null},
+      {r:10,p:'Larry',map:'Evac',s:'G·S2',k:17,d:11,kd:1.55,sc:2975,ht:null}],
+    worst:[
+      {r:1,p:'DZ',map:'Fringe',s:'R·S2',k:7,d:14,kd:0.50,sc:1300,ht:null},
+      {r:2,p:'Beige',map:'Evac',s:'G·S2',k:10,d:16,kd:0.62,sc:1350,ht:null},
+      {r:3,p:'Laa',map:'Fringe',s:'R·S2',k:11,d:18,kd:0.61,sc:1350,ht:null},
+      {r:4,p:'Laa',map:'Fringe',s:'G·S1',k:9,d:23,kd:0.39,sc:1425,ht:null},
+      {r:5,p:'Laa',map:'Evac',s:'G·S2',k:12,d:15,kd:0.80,sc:1575,ht:null},
+      {r:6,p:'Conor',map:'Evac',s:'G·S2',k:13,d:16,kd:0.81,sc:1575,ht:null},
+      {r:7,p:'Dub',map:'Evac',s:'G·S2',k:14,d:16,kd:0.88,sc:1600,ht:null},
+      {r:8,p:'Aidan',map:'Evac',s:'G·S2',k:14,d:19,kd:0.74,sc:1650,ht:null},
+      {r:9,p:'Chris',map:'Evac',s:'G·S2',k:15,d:19,kd:0.79,sc:1650,ht:null},
+      {r:10,p:'Beige',map:'Fringe',s:'G·S1',k:14,d:24,kd:0.58,sc:1775,ht:null}]}
+  },
+  Uplink:{
+    kills:{top:[
+      {r:1,p:'Aidan',map:'Redwood',s:'G·S1',k:32,d:13,kd:2.46,sc:3150,ht:null},
+      {r:2,p:'Yatze',map:'Breach',s:'G·S2',k:31,d:17,kd:1.82,sc:3875,ht:null},
+      {r:3,p:'Crazy',map:'Stronghold',s:'R·S1',k:30,d:16,kd:1.88,sc:3475,ht:null},
+      {r:4,p:'Yatze',map:'Stronghold',s:'R·S1',k:29,d:22,kd:1.32,sc:3475,ht:null},
+      {r:5,p:'Yatze',map:'Redwood',s:'G·S1',k:26,d:17,kd:1.53,sc:3575,ht:null},
+      {r:6,p:'Rod',map:'Breach',s:'G·S2',k:22,d:24,kd:0.92,sc:2750,ht:null},
+      {r:7,p:'Crazy',map:'Breach',s:'G·S2',k:22,d:21,kd:1.05,sc:2375,ht:null},
+      {r:8,p:'Dub',map:'Breach',s:'G·S2',k:22,d:21,kd:1.05,sc:2325,ht:null},
+      {r:9,p:'Reay',map:'Breach',s:'G·S2',k:22,d:20,kd:1.10,sc:2625,ht:null},
+      {r:10,p:'Larry',map:'Stronghold',s:'R·S1',k:22,d:22,kd:1.00,sc:2575,ht:null}],
+    worst:[
+      {r:1,p:'Laa',map:'Stronghold',s:'R·S1',k:7,d:18,kd:0.39,sc:1025,ht:null},
+      {r:2,p:'Laa',map:'Redwood',s:'G·S1',k:11,d:16,kd:0.69,sc:1250,ht:null},
+      {r:3,p:'Aidan',map:'Breach',s:'G·S2',k:13,d:18,kd:0.72,sc:1575,ht:null},
+      {r:4,p:'Beige',map:'Breach',s:'G·S2',k:13,d:18,kd:0.72,sc:1375,ht:null},
+      {r:5,p:'DZ',map:'Breach',s:'G·S2',k:13,d:13,kd:1.00,sc:1475,ht:null},
+      {r:6,p:'Beige',map:'Stronghold',s:'R·S1',k:13,d:17,kd:0.76,sc:1725,ht:null},
+      {r:7,p:'Beige',map:'Redwood',s:'G·S1',k:14,d:18,kd:0.78,sc:1650,ht:null},
+      {r:8,p:'Dub',map:'Redwood',s:'G·S1',k:14,d:17,kd:0.82,sc:1500,ht:null},
+      {r:9,p:'Conor',map:'Redwood',s:'G·S1',k:14,d:19,kd:0.74,sc:1925,ht:null},
+      {r:10,p:'Chris',map:'Redwood',s:'G·S1',k:14,d:26,kd:0.54,sc:1460,ht:null}]},
+    kd:{top:[
+      {r:1,p:'Aidan',map:'Redwood',s:'G·S1',k:32,d:13,kd:2.46,sc:3150,ht:null},
+      {r:2,p:'Crazy',map:'Stronghold',s:'R·S1',k:30,d:16,kd:1.88,sc:3475,ht:null},
+      {r:3,p:'Yatze',map:'Breach',s:'G·S2',k:31,d:17,kd:1.82,sc:3875,ht:null},
+      {r:4,p:'Yatze',map:'Redwood',s:'G·S1',k:26,d:17,kd:1.53,sc:3575,ht:null},
+      {r:5,p:'DZ',map:'Stronghold',s:'R·S1',k:17,d:12,kd:1.42,sc:1825,ht:null},
+      {r:6,p:'Rod',map:'Redwood',s:'G·S1',k:19,d:14,kd:1.36,sc:2135,ht:null},
+      {r:7,p:'Yatze',map:'Stronghold',s:'R·S1',k:29,d:22,kd:1.32,sc:3475,ht:null},
+      {r:8,p:'Crazy',map:'Redwood',s:'G·S1',k:20,d:16,kd:1.25,sc:2325,ht:null},
+      {r:9,p:'Conor',map:'Stronghold',s:'R·S1',k:19,d:17,kd:1.12,sc:2225,ht:null},
+      {r:10,p:'Reay',map:'Breach',s:'G·S2',k:22,d:20,kd:1.10,sc:2625,ht:null}],
+    worst:[
+      {r:1,p:'Laa',map:'Stronghold',s:'R·S1',k:7,d:18,kd:0.39,sc:1025,ht:null},
+      {r:2,p:'Chris',map:'Redwood',s:'G·S1',k:14,d:26,kd:0.54,sc:1460,ht:null},
+      {r:3,p:'Larry',map:'Redwood',s:'G·S1',k:17,d:26,kd:0.65,sc:1775,ht:null},
+      {r:4,p:'Laa',map:'Redwood',s:'G·S1',k:11,d:16,kd:0.69,sc:1250,ht:null},
+      {r:5,p:'Aidan',map:'Breach',s:'G·S2',k:13,d:18,kd:0.72,sc:1575,ht:null},
+      {r:6,p:'Beige',map:'Breach',s:'G·S2',k:13,d:18,kd:0.72,sc:1375,ht:null},
+      {r:7,p:'Conor',map:'Redwood',s:'G·S1',k:14,d:19,kd:0.74,sc:1925,ht:null},
+      {r:8,p:'Larry',map:'Breach',s:'G·S2',k:16,d:21,kd:0.76,sc:2310,ht:null},
+      {r:9,p:'Beige',map:'Stronghold',s:'R·S1',k:13,d:17,kd:0.76,sc:1725,ht:null},
+      {r:10,p:'Beige',map:'Redwood',s:'G·S1',k:14,d:18,kd:0.78,sc:1650,ht:null}]},
+    score:{top:[
+      {r:1,p:'Yatze',map:'Breach',s:'G·S2',k:31,d:17,kd:1.82,sc:3875,ht:null},
+      {r:2,p:'Yatze',map:'Redwood',s:'G·S1',k:26,d:17,kd:1.53,sc:3575,ht:null},
+      {r:3,p:'Yatze',map:'Stronghold',s:'R·S1',k:29,d:22,kd:1.32,sc:3475,ht:null},
+      {r:4,p:'Crazy',map:'Stronghold',s:'R·S1',k:30,d:16,kd:1.88,sc:3475,ht:null},
+      {r:5,p:'Aidan',map:'Redwood',s:'G·S1',k:32,d:13,kd:2.46,sc:3150,ht:null},
+      {r:6,p:'Rod',map:'Breach',s:'G·S2',k:22,d:24,kd:0.92,sc:2750,ht:null},
+      {r:7,p:'Chris',map:'Breach',s:'G·S2',k:21,d:21,kd:1.00,sc:2700,ht:null},
+      {r:8,p:'Reay',map:'Breach',s:'G·S2',k:22,d:20,kd:1.10,sc:2625,ht:null},
+      {r:9,p:'Larry',map:'Stronghold',s:'R·S1',k:22,d:22,kd:1.00,sc:2575,ht:null},
+      {r:10,p:'Rod',map:'Stronghold',s:'R·S1',k:20,d:25,kd:0.80,sc:2550,ht:null}],
+    worst:[
+      {r:1,p:'Laa',map:'Stronghold',s:'R·S1',k:7,d:18,kd:0.39,sc:1025,ht:null},
+      {r:2,p:'Laa',map:'Redwood',s:'G·S1',k:11,d:16,kd:0.69,sc:1250,ht:null},
+      {r:3,p:'Beige',map:'Breach',s:'G·S2',k:13,d:18,kd:0.72,sc:1375,ht:null},
+      {r:4,p:'Chris',map:'Redwood',s:'G·S1',k:14,d:26,kd:0.54,sc:1460,ht:null},
+      {r:5,p:'DZ',map:'Breach',s:'G·S2',k:13,d:13,kd:1.00,sc:1475,ht:null},
+      {r:6,p:'Dub',map:'Redwood',s:'G·S1',k:14,d:17,kd:0.82,sc:1500,ht:null},
+      {r:7,p:'Laa',map:'Breach',s:'G·S2',k:14,d:16,kd:0.88,sc:1550,ht:null},
+      {r:8,p:'Aidan',map:'Breach',s:'G·S2',k:13,d:18,kd:0.72,sc:1575,ht:null},
+      {r:9,p:'Beige',map:'Redwood',s:'G·S1',k:14,d:18,kd:0.78,sc:1650,ht:null},
+      {r:10,p:'DZ',map:'Redwood',s:'G·S1',k:15,d:14,kd:1.07,sc:1675,ht:null}]}
+  }
+};
+
+let t10bw='top',t10metric='kills',t10gm='HP';
+function setT10BW(bw,el){t10bw=bw;document.querySelectorAll('#t10-bw-tabs .t10-bw-tab').forEach(t=>t.classList.remove('on'));el.classList.add('on');renderT10();
+renderWL();
+setMN('Stronghold',document.querySelector('#mn-tabs .t10-gm-tab'));}
+function setT10M(m,el){t10metric=m;document.querySelectorAll('#t10-metric-tabs .t10-tab').forEach(t=>t.classList.remove('on'));el.classList.add('on');
+  document.getElementById('t10-gm-tabs').style.display=m==='hilltime'?'none':'flex';
+  if(m==='hilltime')t10gm='HP';
+  renderT10();}
+function setT10GM(g,el){t10gm=g;document.querySelectorAll('#t10-gm-tabs .t10-gm-tab').forEach(t=>t.classList.remove('on'));el.classList.add('on');renderT10();}
+
+function renderT10(){
+  const src=t10metric==='hilltime'?T10.HP.hilltime:T10[t10gm]?.[t10metric];
+  const data=src?src[t10bw]:null;
+  const note=document.getElementById('t10-note');
+  if(t10metric==='kd')note.textContent='KD leaderboard: minimum 5 deaths required so single-life lucky/unlucky rounds don\'t dominate the list.';
+  else if(t10metric==='hilltime')note.textContent='Hill time per individual HP map. Hardpoint only — gamemode tabs are hidden since hill time doesn\'t apply elsewhere.';
+  else note.textContent='';
+  if(!data){document.getElementById('t10-table-wrap').innerHTML='<p style="color:var(--muted);font-size:12px">No data for this combination.</p>';return;}
+  const showHT=t10gm==='HP'||t10metric==='hilltime';
+  const htCol=showHT?'<th>Hill time</th>':'';
+  const rankClass=t10bw==='top'?'hi':'lo';
+  const rows=data.map((e)=>{
+    const kdStr=e.kdNote?`<span class="${rankClass}">${e.kdNote}</span>`:(e.kd!=null?e.kd.toFixed(2):'∞');
+    const htStr=e.ht||'—';
+    const htTd=showHT?`<td class="bp-stat">${htStr}</td>`:'';
+    const rankStyle=e.r===1?`color:${t10bw==='top'?'var(--peak)':'var(--bad)'};font-weight:600`:'';
+    return`<tr><td class="rank" style="${rankStyle}">#${e.r}</td><td class="pl">${e.p}</td><td class="map-s">${e.map} <span style="opacity:.5">${e.s}</span></td><td class="bp-stat">${e.k}K/${e.d}D</td><td>${kdStr}</td><td class="${rankClass}">${e.sc.toLocaleString()}</td>${htTd}</tr>`;
+  }).join('');
+  document.getElementById('t10-table-wrap').innerHTML=`<table class="t10-table"><thead><tr><th>#</th><th>Player</th><th>Map · Series</th><th>K / D</th><th>KD</th><th>Score</th>${htCol}</tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+// ════════════════════════════════════════════════════════════════════════════
+// CONTROLS
+// ════════════════════════════════════════════════════════════════════════════
+function setM(m,el){metric=m;document.querySelectorAll('#m-pills .p').forEach(p=>p.classList.remove('on'));el.classList.add('on');update();}
+function setV(v,el){view=v;document.querySelectorAll('#v-pills .p').forEach(p=>p.classList.remove('on'));el.classList.add('on');update();}
+function setT(t,el){if(t==='y')showY=!showY;else showD=!showD;if(!showY&&!showD){if(t==='y')showY=true;else showD=true;}el.classList.toggle('on',t==='y'?showY:showD);update();}
+function setGM(g,el){gm=g;document.querySelectorAll('#gm-tabs .gt').forEach(t=>t.classList.remove('on'));el.classList.add('on');update();}
+
+
+// ════════════════════════════════════════════════════════════════════════════
+// WIN/LOSS DATA (KD when team wins vs loses — computed from raw map results)
+// ════════════════════════════════════════════════════════════════════════════
+const WL={
+  Yatze:{wKD:2.19,lKD:1.42,diff:0.77,wN:11,lN:10},
+  Rod:  {wKD:1.24,lKD:1.18,diff:0.06,wN:11,lN:10},
+  Crazy:{wKD:1.30,lKD:1.25,diff:0.05,wN:11,lN:10},
+  Aidan:{wKD:1.49,lKD:1.01,diff:0.48,wN:6, lN:7 },
+  Beige:{wKD:0.88,lKD:0.75,diff:0.13,wN:11,lN:10},
+  Laa:  {wKD:0.48,lKD:0.56,diff:-0.08,wN:11,lN:10},
+  Larry:{wKD:1.11,lKD:0.78,diff:0.33,wN:10,lN:11},
+  Dub:  {wKD:0.89,lKD:0.65,diff:0.24,wN:7, lN:6 },
+  Reay: {wKD:0.99,lKD:0.98,diff:0.01,wN:10,lN:11},
+  DZ:   {wKD:1.20,lKD:0.85,diff:0.35,wN:10,lN:11},
+  Conor:{wKD:0.89,lKD:0.80,diff:0.09,wN:10,lN:11},
+  Chris:{wKD:0.72,lKD:0.82,diff:-0.10,wN:10,lN:11},
+};
+
+// ════════════════════════════════════════════════════════════════════════════
+// MAP NAME DATA (totals across all gamemodes per named map)
+// ════════════════════════════════════════════════════════════════════════════
+const MN_DATA={
+  Stronghold:{gms:'HP · SnD · Uplink',note:'4 maps across 3 gamemodes',rows:[
+    {p:'Yatze',t:'Y',k:152,d:88,kd:1.73,avgk:38.0,sc:4738,n:4},
+    {p:'Rod',t:'Y',k:118,d:87,kd:1.36,avgk:29.5,sc:3806,n:4},
+    {p:'Crazy',t:'Y',k:117,d:82,kd:1.43,avgk:29.2,sc:3881,n:4},
+    {p:'Reay',t:'D',k:103,d:107,kd:0.96,avgk:25.8,sc:3306,n:4},
+    {p:'Larry',t:'D',k:101,d:108,kd:0.94,avgk:25.2,sc:3606,n:4},
+    {p:'DZ',t:'D',k:85,d:78,kd:1.09,avgk:21.2,sc:2888,n:4},
+    {p:'Conor',t:'D',k:81,d:94,kd:0.86,avgk:20.2,sc:2956,n:4},
+    {p:'Beige',t:'Y',k:77,d:86,kd:0.90,avgk:19.2,sc:2750,n:4},
+    {p:'Chris',t:'D',k:77,d:111,kd:0.69,avgk:19.2,sc:2775,n:4},
+    {p:'Dub',t:'D',k:36,d:46,kd:0.78,avgk:18.0,sc:2455,n:2},
+    {p:'Aidan',t:'Y',k:39,d:41,kd:0.95,avgk:19.5,sc:1675,n:2},
+    {p:'Laa',t:'Y',k:39,d:100,kd:0.39,avgk:9.8,sc:2138,n:4},
+  ]},
+  Fringe:{gms:'CTF · HP · SnD',note:'5 appearances each (most-played map name)',rows:[
+    {p:'Yatze',t:'Y',k:153,d:91,kd:1.68,avgk:30.6,sc:3896,n:5},
+    {p:'Crazy',t:'Y',k:145,d:92,kd:1.58,avgk:29.0,sc:3820,n:5},
+    {p:'Reay',t:'D',k:110,d:111,kd:0.99,avgk:22.0,sc:3070,n:5},
+    {p:'Larry',t:'D',k:107,d:111,kd:0.96,avgk:21.4,sc:2920,n:5},
+    {p:'Rod',t:'Y',k:105,d:99,kd:1.06,avgk:21.0,sc:2770,n:5},
+    {p:'Conor',t:'D',k:97,d:103,kd:0.94,avgk:19.4,sc:2725,n:5},
+    {p:'Chris',t:'D',k:87,d:113,kd:0.77,avgk:17.4,sc:2375,n:5},
+    {p:'DZ',t:'D',k:84,d:87,kd:0.97,avgk:16.8,sc:2345,n:5},
+    {p:'Beige',t:'Y',k:78,d:103,kd:0.76,avgk:15.6,sc:2210,n:5},
+    {p:'Aidan',t:'Y',k:51,d:45,kd:1.13,avgk:17.0,sc:2685,n:3},
+    {p:'Dub',t:'D',k:47,d:57,kd:0.82,avgk:15.7,sc:2363,n:3},
+    {p:'Laa',t:'Y',k:53,d:107,kd:0.50,avgk:10.6,sc:1618,n:5},
+  ]},
+  Evac:{gms:'HP · CTF',note:'3 appearances (HP G·S1, CTF G·S2, HP R·S1)',rows:[
+    {p:'Reay',t:'D',k:89,d:70,kd:1.27,avgk:29.7,sc:3890,n:3},
+    {p:'Yatze',t:'Y',k:86,d:68,kd:1.26,avgk:28.7,sc:4050,n:3},
+    {p:'Larry',t:'D',k:80,d:70,kd:1.14,avgk:26.7,sc:4167,n:3},
+    {p:'Rod',t:'Y',k:78,d:62,kd:1.26,avgk:26.0,sc:3592,n:3},
+    {p:'DZ',t:'D',k:73,d:49,kd:1.49,avgk:24.3,sc:3250,n:3},
+    {p:'Crazy',t:'Y',k:69,d:83,kd:0.83,avgk:23.0,sc:3383,n:3},
+    {p:'Conor',t:'D',k:65,d:65,kd:1.00,avgk:21.7,sc:3158,n:3},
+    {p:'Aidan',t:'Y',k:42,d:45,kd:0.93,avgk:21.0,sc:2775,n:2},
+    {p:'Beige',t:'Y',k:63,d:69,kd:0.91,avgk:21.0,sc:2575,n:3},
+    {p:'Chris',t:'D',k:58,d:88,kd:0.66,avgk:19.3,sc:2758,n:3},
+    {p:'Laa',t:'Y',k:48,d:73,kd:0.66,avgk:16.0,sc:2150,n:3},
+    {p:'Dub',t:'D',k:32,d:47,kd:0.68,avgk:16.0,sc:2292,n:2},
+  ]},
+  Breach:{gms:'HP · SnD · Uplink',note:'5 appearances — most versatile map across 3 gamemodes',rows:[
+    {p:'Yatze',t:'Y',k:135,d:78,kd:1.73,avgk:27.0,sc:3366,n:5},
+    {p:'Crazy',t:'Y',k:102,d:84,kd:1.21,avgk:20.4,sc:2625,n:5},
+    {p:'Rod',t:'Y',k:95,d:91,kd:1.04,avgk:19.0,sc:2329,n:5},
+    {p:'Larry',t:'D',k:94,d:94,kd:1.00,avgk:18.8,sc:2592,n:5},
+    {p:'Chris',t:'D',k:88,d:91,kd:0.97,avgk:17.6,sc:2537,n:5},
+    {p:'DZ',t:'D',k:78,d:80,kd:0.97,avgk:15.6,sc:1952,n:5},
+    {p:'Reay',t:'D',k:76,d:92,kd:0.83,avgk:15.2,sc:2292,n:5},
+    {p:'Conor',t:'D',k:67,d:91,kd:0.74,avgk:13.4,sc:2100,n:5},
+    {p:'Beige',t:'Y',k:62,d:84,kd:0.74,avgk:12.4,sc:1512,n:5},
+    {p:'Dub',t:'D',k:56,d:48,kd:1.17,avgk:18.7,sc:2292,n:3},
+    {p:'Aidan',t:'Y',k:46,d:44,kd:1.05,avgk:15.3,sc:2125,n:3},
+    {p:'Laa',t:'Y',k:40,d:81,kd:0.49,avgk:8.0,sc:1388,n:5},
+  ]},
+  Redwood:{gms:'Uplink · SnD',note:'2 appearances (Uplink G·S1, SnD G·S2) — Gomshall only',rows:[
+    {p:'Yatze',t:'Y',k:39,d:17,kd:2.29,avgk:19.5,sc:2412,n:2},
+    {p:'Aidan',t:'Y',k:35,d:17,kd:2.06,avgk:17.5,sc:2012,n:2},
+    {p:'Crazy',t:'Y',k:28,d:18,kd:1.56,avgk:14.0,sc:1725,n:2},
+    {p:'Rod',t:'Y',k:22,d:17,kd:1.29,avgk:11.0,sc:1268,n:2},
+    {p:'Reay',t:'D',k:22,d:29,kd:0.76,avgk:11.0,sc:1262,n:2},
+    {p:'Larry',t:'D',k:22,d:32,kd:0.69,avgk:11.0,sc:1212,n:2},
+    {p:'DZ',t:'D',k:17,d:20,kd:0.85,avgk:8.5,sc:1012,n:2},
+    {p:'Chris',t:'D',k:17,d:32,kd:0.53,avgk:8.5,sc:930,n:2},
+    {p:'Laa',t:'Y',k:16,d:19,kd:0.84,avgk:8.0,sc:913,n:2},
+    {p:'Conor',t:'D',k:16,d:25,kd:0.64,avgk:8.0,sc:1075,n:2},
+    {p:'Dub',t:'D',k:15,d:22,kd:0.68,avgk:7.5,sc:1300,n:2},
+    {p:'Beige',t:'Y',k:14,d:23,kd:0.61,avgk:7.0,sc:825,n:2},
+  ]},
+  Infection:{gms:'SnD only',note:'Played once — SnD G·S1 Gomshall series 1',rows:[
+    {p:'Yatze',t:'Y',k:12,d:5,kd:2.40,avgk:12.0,sc:1200,n:1},
+    {p:'Laa',t:'Y',k:9,d:7,kd:1.29,avgk:9.0,sc:1050,n:1},
+    {p:'Reay',t:'D',k:8,d:7,kd:1.14,avgk:8.0,sc:1075,n:1},
+    {p:'Larry',t:'D',k:8,d:8,kd:1.00,avgk:8.0,sc:1075,n:1},
+    {p:'Crazy',t:'Y',k:7,d:6,kd:1.17,avgk:7.0,sc:850,n:1},
+    {p:'Rod',t:'Y',k:6,d:7,kd:0.86,avgk:6.0,sc:650,n:1},
+    {p:'DZ',t:'D',k:6,d:7,kd:0.86,avgk:6.0,sc:750,n:1},
+    {p:'Chris',t:'D',k:6,d:8,kd:0.75,avgk:6.0,sc:750,n:1},
+    {p:'Aidan',t:'Y',k:5,d:4,kd:1.25,avgk:5.0,sc:1200,n:1},
+    {p:'Conor',t:'D',k:5,d:4,kd:1.25,avgk:5.0,sc:500,n:1},
+    {p:'Beige',t:'Y',k:3,d:5,kd:0.60,avgk:3.0,sc:350,n:1},
+    {p:'Dub',t:'D',k:1,d:8,kd:0.12,avgk:1.0,sc:100,n:1},
+  ]},
+  Hunted:{gms:'SnD only',note:'Played once — the iconic 6–5 decider, G·S1 Gomshall series 1',rows:[
+    {p:'Rod',t:'Y',k:18,d:5,kd:3.60,avgk:18.0,sc:1700,n:1},
+    {p:'Yatze',t:'Y',k:14,d:6,kd:2.33,avgk:14.0,sc:1600,n:1},
+    {p:'Dub',t:'D',k:12,d:10,kd:1.20,avgk:12.0,sc:1250,n:1},
+    {p:'Reay',t:'D',k:11,d:9,kd:1.22,avgk:11.0,sc:1325,n:1},
+    {p:'Crazy',t:'Y',k:8,d:9,kd:0.89,avgk:8.0,sc:850,n:1},
+    {p:'Larry',t:'D',k:8,d:10,kd:0.80,avgk:8.0,sc:900,n:1},
+    {p:'Chris',t:'D',k:8,d:7,kd:1.14,avgk:8.0,sc:950,n:1},
+    {p:'Aidan',t:'Y',k:5,d:7,kd:0.71,avgk:5.0,sc:825,n:1},
+    {p:'Beige',t:'Y',k:5,d:9,kd:0.56,avgk:5.0,sc:500,n:1},
+    {p:'Laa',t:'Y',k:3,d:8,kd:0.38,avgk:3.0,sc:400,n:1},
+    {p:'DZ',t:'D',k:2,d:9,kd:0.22,avgk:2.0,sc:425,n:1},
+    {p:'Conor',t:'D',k:2,d:8,kd:0.25,avgk:2.0,sc:400,n:1},
+  ]},
+};
+
+// Win/Loss split by gamemode — corrected: Yatze won only 2 HP maps (R·S2 Fringe + R·S2 Stronghold)
+const WLG={
+  overall:{
+    Yatze:{wKD:2.43,lKD:1.42,wN:10,lN:11},Rod:{wKD:1.26,lKD:1.18,wN:10,lN:11},
+    Crazy:{wKD:1.53,lKD:1.17,wN:10,lN:11},Aidan:{wKD:1.49,lKD:1.01,wN:6,lN:7},
+    Beige:{wKD:0.91,lKD:0.75,wN:10,lN:11},Laa:{wKD:0.53,lKD:0.52,wN:10,lN:11},
+    Larry:{wKD:1.11,lKD:0.72,wN:11,lN:10},Dub:{wKD:0.89,lKD:0.65,wN:7,lN:6},
+    Reay:{wKD:1.07,lKD:0.83,wN:11,lN:10},DZ:{wKD:1.19,lKD:0.80,wN:11,lN:10},
+    Conor:{wKD:0.91,lKD:0.74,wN:11,lN:10},Chris:{wKD:0.73,lKD:0.81,wN:11,lN:10},
+  },
+  HP:{
+    // Yatze team: 2 HP wins (R·S2 Fringe + Stronghold), 6 HP losses
+    // DZ team: 6 HP wins, 2 HP losses
+    Yatze:{wKD:2.37,lKD:1.50,wN:2,lN:6},Rod:{wKD:1.19,lKD:1.32,wN:2,lN:6},
+    Crazy:{wKD:1.37,lKD:1.07,wN:2,lN:6},Aidan:{wKD:null,lKD:1.10,wN:0,lN:4},
+    Beige:{wKD:1.15,lKD:0.80,wN:2,lN:6},Laa:{wKD:0.43,lKD:0.49,wN:2,lN:6},
+    Larry:{wKD:1.10,lKD:0.72,wN:6,lN:2},Dub:{wKD:0.82,lKD:null,wN:4,lN:0},
+    Reay:{wKD:1.05,lKD:0.80,wN:6,lN:2},DZ:{wKD:1.12,lKD:0.89,wN:6,lN:2},
+    Conor:{wKD:0.90,lKD:0.85,wN:6,lN:2},Chris:{wKD:0.71,lKD:0.80,wN:6,lN:2},
+  },
+  SND:{
+    // Yatze team won all 7 SnD maps — no DZ SnD wins exist
+    Yatze:{wKD:3.07,lKD:null,wN:7,lN:0},Rod:{wKD:1.32,lKD:null,wN:7,lN:0},
+    Crazy:{wKD:1.94,lKD:null,wN:7,lN:0},Aidan:{wKD:0.96,lKD:null,wN:5,lN:0},
+    Beige:{wKD:0.68,lKD:null,wN:7,lN:0},Laa:{wKD:0.61,lKD:null,wN:7,lN:0},
+    Larry:{wKD:null,lKD:0.75,wN:0,lN:7},Dub:{wKD:null,lKD:0.57,wN:0,lN:5},
+    Reay:{wKD:null,lKD:0.90,wN:0,lN:7},DZ:{wKD:null,lKD:0.63,wN:0,lN:7},
+    Conor:{wKD:null,lKD:0.58,wN:0,lN:7},Chris:{wKD:null,lKD:0.98,wN:0,lN:7},
+  },
+  CTF:{
+    // DZ team won all 3 CTF maps — no Yatze CTF wins exist
+    Yatze:{wKD:null,lKD:1.12,wN:0,lN:3},Rod:{wKD:null,lKD:1.07,wN:0,lN:3},
+    Crazy:{wKD:null,lKD:1.34,wN:0,lN:3},Aidan:{wKD:null,lKD:0.89,wN:0,lN:2},
+    Beige:{wKD:null,lKD:0.59,wN:0,lN:3},Laa:{wKD:null,lKD:0.57,wN:0,lN:3},
+    Larry:{wKD:1.32,lKD:null,wN:3,lN:0},Dub:{wKD:1.03,lKD:null,wN:2,lN:0},
+    Reay:{wKD:1.23,lKD:null,wN:3,lN:0},DZ:{wKD:1.42,lKD:null,wN:3,lN:0},
+    Conor:{wKD:0.85,lKD:null,wN:3,lN:0},Chris:{wKD:0.71,lKD:null,wN:3,lN:0},
+  },
+  Uplink:{
+    Yatze:{wKD:1.53,lKD:1.54,wN:1,lN:2},Rod:{wKD:1.36,lKD:0.86,wN:1,lN:2},
+    Crazy:{wKD:1.25,lKD:1.41,wN:1,lN:2},Aidan:{wKD:2.46,lKD:0.72,wN:1,lN:1},
+    Beige:{wKD:0.78,lKD:0.74,wN:1,lN:2},Laa:{wKD:0.69,lKD:0.62,wN:1,lN:2},
+    Larry:{wKD:0.88,lKD:0.65,wN:2,lN:1},Dub:{wKD:1.05,lKD:0.82,wN:1,lN:1},
+    Reay:{wKD:0.98,lKD:0.78,wN:2,lN:1},DZ:{wKD:1.20,lKD:1.07,wN:2,lN:1},
+    Conor:{wKD:1.03,lKD:0.74,wN:2,lN:1},Chris:{wKD:0.89,lKD:0.54,wN:2,lN:1},
+  },
+};
+
+let currentWLGM='overall';
+function setWLGM(gm,el){
+  currentWLGM=gm;
+  document.querySelectorAll('#wl-gm-tabs .gt').forEach(t=>t.classList.remove('on'));
+  el.classList.add('on');
+  renderWL();
+}
+
+
+// ── WIN/LOSS CHART & TABLE ────────────────────────────────────────────────────
+let wlChart=null;
+function renderWL(){
+  const gmd=WLG[currentWLGM];
+  const gmNotes={
+    overall:'Overall KD across all gamemodes',
+    HP:'Hardpoint only — 8 HP maps total (6 DZ wins, 2 Yatze wins)',
+    SND:'Search & Destroy — Yatze team won all 7 maps (no DZ wins exist in SnD). Single bar shown where one state has no maps.',
+    CTF:'CTF only — DZ won all 3 CTF maps (no Yatze CTF wins). Single bar shown where one state has no maps.',
+    Uplink:'Uplink — DZ won 2, Yatze won 1'
+  };
+  document.getElementById('wl-note').textContent=gmNotes[currentWLGM]||'';
+  const allP=[...YP,...DP];
+  const winKDs=allP.map(p=>gmd[p]?.wKD??null);
+  const lossKDs=allP.map(p=>gmd[p]?.lKD??null);
+  const validVals=[...winKDs,...lossKDs].filter(v=>v!=null);
+  const maxV=validVals.length?+(Math.max(...validVals)*1.12).toFixed(1):3.5;
+  if(wlChart)wlChart.destroy();
+  // Add gap between teams
+  const labels=[...YP,'',  ...DP];
+  const wDs=[...winKDs.slice(0,6),  null,...winKDs.slice(6)];
+  const lDs=[...lossKDs.slice(0,6), null,...lossKDs.slice(6)];
+  const bgColors=[...YP.map(p=>PC[p]+'cc'),  'transparent',...DP.map(p=>PC[p]+'cc')];
+  const bgLoss= [...YP.map(p=>PC[p]+'44'),   'transparent',...DP.map(p=>PC[p]+'44')];
+  const brdColors=[...YP.map(p=>PC[p]),  'transparent',...DP.map(p=>PC[p])];
+  wlChart=new Chart(document.getElementById('wlC'),{
+    type:'bar',
+    data:{labels,datasets:[
+      {label:'Win KD',data:wDs,backgroundColor:bgColors,borderColor:brdColors,borderWidth:1.5,borderRadius:3},
+      {label:'Loss KD',data:lDs,backgroundColor:bgLoss,borderColor:brdColors,borderWidth:1,borderRadius:3}
+    ]},
+    options:{
+      responsive:true,maintainAspectRatio:false,animation:false,
+      plugins:{
+        legend:{position:'top',labels:{color:'#cfd3e0',font:{size:11},boxWidth:12,padding:8}},
+        tooltip:{callbacks:{label:c=>c.parsed.y!=null?`${c.dataset.label}: ${c.parsed.y.toFixed(2)}`:''}},
+        datalabels:{display:false}
+      },
+      scales:{
+        x:{grid:{color:GC},ticks:{color:TC,font:{size:11},autoSkip:false}},
+        y:{min:0,max:maxV,grid:{color:GC},ticks:{color:TC,font:{size:11},callback:v=>v.toFixed(2)}}
+      }
+    },
+    plugins:[{id:'wlbe',afterDraw(chart){
+      const{ctx:c,chartArea:ca,scales:s}=chart;
+      if(!s.y)return;
+      const y=s.y.getPixelForValue(1.0);
+      if(y<ca.top||y>ca.bottom)return;
+      c.save();c.strokeStyle='rgba(255,167,38,0.5)';c.lineWidth=1.2;c.setLineDash([4,4]);
+      c.beginPath();c.moveTo(ca.left,y);c.lineTo(ca.right,y);c.stroke();c.restore();
+    }}]
+  });
+  // Differential table sorted descending
+  const sorted=Object.entries(gmd).filter(([p])=>[...YP,...DP].includes(p)).sort((a,b)=>(b[1].wKD??0)-(b[1].lKD??0)-((a[1].wKD??0)-(a[1].lKD??0)));
+  const trows=sorted.map(([p,v],i)=>{
+    const diff=(v.wKD!=null&&v.lKD!=null)?+(v.wKD-v.lKD).toFixed(2):null;
+    const dc=diff!=null?(diff>0.1?'var(--good)':diff<-0.05?'var(--bad)':'var(--muted)'):'var(--muted)';
+    const wStr=v.wKD!=null?v.wKD.toFixed(2):'—';
+    const lStr=v.lKD!=null?v.lKD.toFixed(2):'—';
+    const diffStr=diff!=null?(diff>=0?'+':'')+diff.toFixed(2):'N/A';
+    return`<tr>
+      <td style="color:var(--muted);font-size:11px;width:24px">#${i+1}</td>
+      <td><span style="width:8px;height:8px;border-radius:2px;background:${PC[p]||'#888'};display:inline-block;margin-right:5px;vertical-align:middle"></span><strong style="color:#fff">${p}</strong></td>
+      <td style="font-size:11px;color:${YP.includes(p)?'#4fc3f7':'#f06292'}">${YP.includes(p)?'Yatze':'DZ'}</td>
+      <td style="color:var(--good);font-weight:500">${wStr}</td>
+      <td style="color:var(--bad);font-weight:500">${lStr}</td>
+      <td style="color:${dc};font-weight:700">${diffStr}</td>
+      <td style="color:var(--muted);font-size:11px">${v.wN}W / ${v.lN}L</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('wl-tbl').innerHTML=`<table class="pvp-table"><thead><tr><th>#</th><th>Player</th><th>Team</th><th style="color:var(--good)">Win KD</th><th style="color:var(--bad)">Loss KD</th><th>Difference</th><th>Record</th></tr></thead><tbody>${trows}</tbody></table>`;
+}
+
+// ── MAP NAME LEADERBOARD ───────────────────────────────────────────────────────
+function setMN(mn,el){
+  document.querySelectorAll('#mn-tabs .t10-gm-tab').forEach(t=>t.classList.remove('on'));
+  el.classList.add('on');
+  const d=MN_DATA[mn];
+  if(!d){document.getElementById('mn-wrap').innerHTML='';return;}
+  const rows=d.rows.map((e,i)=>{
+    const kdCol=e.kd>=1.5?'var(--good)':e.kd<0.7?'var(--bad)':'var(--text)';
+    const teamCol=e.t==='Y'?'#4fc3f7':'#f06292';
+    return`<tr>
+      <td class="rank" style="${i===0?'color:var(--peak);font-weight:600':''}">#${i+1}</td>
+      <td class="pl">${e.p}</td>
+      <td style="font-size:10px;color:${teamCol}">${e.t==='Y'?'Yatze':'DZ'}</td>
+      <td class="bp-stat">${e.k}K / ${e.d}D</td>
+      <td style="font-weight:600;color:${kdCol}">${e.kd.toFixed(2)}</td>
+      <td class="hi">${e.avgk.toFixed(1)}</td>
+      <td class="bp-stat">${e.sc.toLocaleString()}</td>
+      <td class="bp-stat">${e.n}</td>
+    </tr>`;
+  }).join('');
+  document.getElementById('mn-wrap').innerHTML=`
+    <div style="font-size:11px;color:var(--muted);margin-bottom:10px">${d.note} · Gamemodes: ${d.gms}</div>
+    <table class="t10-table">
+      <thead><tr><th>#</th><th>Player</th><th>Team</th><th>Total K / D</th><th>KD</th><th>Avg K / app</th><th>Avg Score</th><th>Apps</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+}
+
+update();
+initPVP();
+renderT10();
+</script>
+</body>
+</html>
